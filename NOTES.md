@@ -1,13 +1,6 @@
-First release of LockBox, an encrypted private folder for Android.
+LockBox 1.0.1 ties the app into TorusApps.com.
 
-- Photos, videos, audio, documents, notes and cards, encrypted with AES-256-GCM on the phone
-- Password or PIN with optional fingerprint, and a recovery code shown once at setup
-- Built-in viewers, folders, tags, search and a 30-day recycle bin
-- Locks itself; growing waits and a log after wrong tries
-- Calculator disguise, encrypted backup file, no internet permission
+- Check for updates now points at the LockBox page on torusapps.com, and the same page has Website, More apps, Privacy policy, Email and Developed by Jonathan Jackson. LockBox still has no internet access.
+- A smooth opening screen on the Android 12+ splash, with no white flash. While LockBox is disguised as a calculator the opening screen stays hidden and the splash shows the calculator icon.
 
-**Read first:** uninstalling LockBox deletes everything in it. Make a backup file (Settings > Back up and restore) and keep it off the phone. See https://customgpter.github.io/lockbox/#first
-
-Install steps and full notes: https://customgpter.github.io/lockbox/releases.html
-
-LockBox.apk is 5767146 bytes. SHA-256: `fd6584a14a26097ef95f99804e1da0bc1e078a676028d72ad4de17fb43cdf2b5`
+Installs over the earlier version and keeps everything.
