@@ -10,7 +10,28 @@
 
 ## About LockBox
 
-LockBox keeps photos, videos, documents, notes and card details in a folder encrypted on your phone, with a calculator disguise, a break-in log and an encrypted backup file. Free, no adverts, no account and no internet permission.
+LockBox keeps photos, videos, documents, notes and card details in a folder encrypted on your phone. It has no internet permission, so nothing in it can be sent anywhere.
+
+### Keeping
+
+- **Photos, videos, audio and documents:** Any kind of file, each encrypted with AES-256-GCM and its own key. Names, folders, tags and previews are encrypted too.
+- **Notes and cards:** Encrypted notes, and cards for logins, bank cards, ID details and Wi-Fi passwords, with hidden values and a clipboard that clears itself.
+- **Viewers built in:** Photos, videos, audio, PDFs and text open inside LockBox, decrypted only as you look.
+- **Folders, tags and search:** Folders inside folders, tags, favourites, sorting, search, and a recycle bin that keeps deleted files for 30 days.
+
+### Locking
+
+- **Unlock your way:** A PIN of 6 to 12 digits or a password, with fingerprint on top if you want it. LockBox tells you plainly which is strongest.
+- **Locks itself:** When the screen turns off and after a chosen time without a touch. A quick-panel tile, a home-screen button, face down or a shake lock it too.
+- **Wrong tries are slowed and logged:** After three wrong tries the waits begin and grow, up to 3 hours between tries, and changing the phone's clock or restarting it does not shorten them. Every wrong try is logged with the time. A front-camera photo and delete-everything are optional, and off until you turn them on.
+- **Calculator disguise:** LockBox can sit on your home screen as a real, working calculator. Type your PIN and press = to open the vault.
+
+### Read this first
+
+- **Uninstalling LockBox deletes everything in it:** Your files live inside the app and nowhere else. Updating is safe: install the new version over the old one and never uninstall first.
+- **Keep a backup file off the phone:** Settings, Back up and restore makes one encrypted file with its own password. The phone's own backup leaves LockBox out on purpose.
+- **Nobody can reset your PIN or password:** There is no account and no email reset. Write the 20-character recovery code on paper. Without it, a forgotten PIN means the contents are gone for good.
+- **Other copies are not touched:** Copies already in a cloud photo service or the gallery's recycle bin stay there until you delete them yourself.
 
 ## Download the LockBox APK
 
