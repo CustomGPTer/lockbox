@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">LockBox</string>
+    <string name="calc_a">Calculator</string>
+    <string name="calc_b">Calc</string>
+    <string name="calc_c">Calculator+</string>
+    <string name="share_label">Add to LockBox</string>
+    <string name="tile_label">Lock LockBox</string>
+    <string name="widget_label">LockBox lock button</string>
+    <string name="widget_desc">One tap locks LockBox</string>
+    <string name="widget_text">Lock now</string>
+</resources>

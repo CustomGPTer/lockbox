@@ -1,0 +1,13 @@
+# Never publish the signing key or the private handover notes
+lockbox-release.jks
+signing.properties
+HANDOVER.txt
+
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+.kotlin/
+*.apk

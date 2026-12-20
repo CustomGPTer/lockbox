@@ -1,0 +1,11 @@
+<resources>
+    <style name="Theme.LockBox" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:colorAccent">#3E91FF</item>
+        <!-- Android 12+ splash on black, no white flash. The icon is left to the system, so a disguised
+             LockBox shows its calculator icon here, not the LockBox one. -->
+        <item name="android:windowSplashScreenBackground">@android:color/black</item>
+    </style>
+</resources>
