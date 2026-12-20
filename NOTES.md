@@ -1,7 +1,8 @@
-LockBox 1.0.2 makes guessing your PIN or password much harder.
+LockBox 1.0.3
 
-- Longer waits after wrong tries: after 3 wrong tries in a row you wait 30 seconds, then longer each time, up to 3 hours between tries. The right PIN or password has to wait too.
-- Waits can't be skipped: they now run on the phone's own running clock, so changing the date or time, or restarting the phone, does not shorten them.
-- PINs now need at least 6 digits. If yours is shorter, LockBox asks you to choose a new PIN (or a password) the next time you unlock. Nothing in your vault changes.
+New
+- LockBox is now open source under the GNU GPL version 3. Anyone can read the code, check what it does and build it themselves: github.com/CustomGPTer/lockbox
+- Settings has an "Open source (GPL-3.0)" row that opens the source code and licence.
+- Each release is now checked automatically against the published source, file for file.
 
-Installs over the earlier version and keeps everything.
+Nothing else has changed. Install over your current LockBox to keep everything.
