@@ -16,9 +16,9 @@ It does not protect against a phone that is already compromised, or against some
 2. **Files are encrypted with AES-256-GCM in streaming chunks** (Google Tink), so large videos play without being decrypted in full first (`crypto/Crypto.kt`, `vault/Store.kt`).
 3. **A second lock in the phone's security chip.** The vault key is wrapped again by a key in Android Keystore (StrongBox where the phone has one), so copied files can't be attacked away from your phone (`sec/Security.kt`).
 
-## Permissions and internet
+## Permissions
 
-Camera and microphone are used only by LockBox's own camera, and fingerprint is optional. LockBox has internet permission for one thing only: checking torusapps.com's signed catalogue for a newer version. The catalogue's Ed25519 signature is checked before it is trusted, and nothing about you or your vault is sent (`TorusLinks.kt`, `Ed25519Verify.java`). No adverts, trackers or analytics.
+No internet permission: the manifest removes it, so nothing in LockBox can be sent anywhere. Camera and microphone are used only by LockBox's own camera, and fingerprint is optional. Links to torusapps.com open in your own browser. No adverts, trackers or analytics.
 
 ## Check the APK matches this code
 
