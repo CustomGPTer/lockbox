@@ -1,8 +1,9 @@
-LockBox 1.0.3
+LockBox 1.0.4
 
-New
-- LockBox is now open source under the GNU GPL version 3. Anyone can read the code, check what it does and build it themselves: github.com/CustomGPTer/lockbox
-- Settings has an "Open source (GPL-3.0)" row that opens the source code and licence.
-- Each release is now checked automatically against the published source, file for file.
+- Now in eleven languages: English, French, Spanish, German, Italian, Portuguese (Brazil), Russian, Turkish, Hindi, Indonesian and Simplified Chinese.
+- English is the default. Pick another in Settings > Language, or choose Automatic to follow your phone.
+- Fixed the calculator disguise in landscape: the answer was hidden and the bottom keys overlapped.
 
-Nothing else has changed. Install over your current LockBox to keep everything.
+Nothing about how your files are locked has changed. Install over your current LockBox to keep everything. Never uninstall first.
+
+Details and downloads: https://torusapps.com/lockbox/
