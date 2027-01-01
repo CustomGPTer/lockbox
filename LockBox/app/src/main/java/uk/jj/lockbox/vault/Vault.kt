@@ -3,6 +3,8 @@
 // Forks must keep the torusapps.com credit. See NOTICE.
 package uk.jj.lockbox.vault
 
+import uk.jj.lockbox.*
+
 import android.content.Context
 import android.content.SharedPreferences
 import android.provider.Settings
@@ -97,7 +99,7 @@ object Vault {
     lateinit var app: Context
     lateinit var files: VaultFiles
     private lateinit var guard: SharedPreferences
-    var binderFactory: () -> DeviceBinder = { throw IllegalStateException("No device binder") }
+    var binderFactory: () -> DeviceBinder = { throw IllegalStateException(tr(R.string.lb_no_device_binder)) }
     var bioKeyRemover: () -> Unit = {}
 
     private val _state = MutableStateFlow(LockState.NO_VAULT)
@@ -147,7 +149,7 @@ object Vault {
         val bytes = J.encodeToString(KeyFile.serializer(), kf).toByteArray()
         val tmp = File(files.root, "keys.tmp")
         SyncOnClose(FileOutputStream(tmp)).use { it.write(bytes) }
-        if (!tmp.renameTo(files.keys)) throw java.io.IOException("Could not save keys")
+        if (!tmp.renameTo(files.keys)) throw java.io.IOException(tr(R.string.lb_could_not_save_keys))
         try { SyncOnClose(FileOutputStream(File(files.root, "keys.bak"))).use { it.write(bytes) } } catch (_: Exception) {}
         keyFile = kf
         keyFileBroken = false
@@ -230,8 +232,8 @@ object Vault {
     @Synchronized
     fun unlock(secret: CharArray, source: String, recovery: Boolean = false, photo: (() -> Unit)? = null): UnlockResult {
         val kf = keyFile ?: return UnlockResult.Failed(
-            if (keyFileBroken) "LockBox's key file could not be read. Restart the phone and try again. Nothing has been deleted."
-            else "There is no vault on this phone",
+            if (keyFileBroken) tr(R.string.lb_lockbox_s_key_file_could_not)
+            else tr(R.string.lb_there_is_no_vault_on_this),
         )
         if (isUnlocked) return UnlockResult.Ok
         val wait = remainingWaitMs()
@@ -241,12 +243,12 @@ object Vault {
             if (recovery) KeySlots.open(kf.recovery, secret, vaultId, "recovery", null)
             else KeySlots.open(kf.primary, secret, vaultId, "primary", binderFactory())
         } catch (e: DeviceKeyException) {
-            return UnlockResult.Failed("This phone's security key could not be used. Use your recovery code instead.")
+            return UnlockResult.Failed(tr(R.string.lb_this_phone_s_security_key_could))
         } catch (e: OutOfMemoryError) {
             System.gc()
-            return UnlockResult.Failed("The phone is short of memory. Close other apps and try again.")
+            return UnlockResult.Failed(tr(R.string.lb_the_phone_is_short_of_memory))
         } catch (e: Exception) {
-            return UnlockResult.Failed("Could not check: ${e.message}")
+            return UnlockResult.Failed(tr(R.string.lb_could_not_check, e.message))
         }
         if (key == null) {
             val fails = failCount + 1
@@ -269,7 +271,7 @@ object Vault {
             UnlockResult.Ok
         } catch (e: Exception) {
             mustSetNewSecret = false
-            UnlockResult.Failed(e.message ?: "The vault could not be opened")
+            UnlockResult.Failed(e.message ?: tr(R.string.lb_the_vault_could_not_be_opened))
         }
     }
 
@@ -279,7 +281,7 @@ object Vault {
         open(key, usedSecret = false)
         UnlockResult.Ok
     } catch (e: Exception) {
-        UnlockResult.Failed(e.message ?: "The vault could not be opened")
+        UnlockResult.Failed(e.message ?: tr(R.string.lb_the_vault_could_not_be_opened))
     }
 
     private fun open(key: ByteArray, usedSecret: Boolean) {
@@ -320,8 +322,8 @@ object Vault {
 
     @Synchronized
     fun changeSecret(method: String, secret: CharArray) {
-        val kf = keyFile ?: throw IllegalStateException("No vault")
-        val key = mk ?: throw IllegalStateException("Vault is locked")
+        val kf = keyFile ?: throw IllegalStateException(tr(R.string.lb_no_vault))
+        val key = mk ?: throw IllegalStateException(tr(R.string.lb_vault_is_locked))
         val primary = KeySlots.create(secret, key, kf.vaultId.unb64(), "primary", binderFactory())
         saveKeyFile(kf.copy(method = method, primary = primary))
         guard.edit().putInt("secretBoot", bootCount()).apply()
@@ -330,8 +332,8 @@ object Vault {
 
     @Synchronized
     fun newRecoveryCode(): String {
-        val kf = keyFile ?: throw IllegalStateException("No vault")
-        val key = mk ?: throw IllegalStateException("Vault is locked")
+        val kf = keyFile ?: throw IllegalStateException(tr(R.string.lb_no_vault))
+        val key = mk ?: throw IllegalStateException(tr(R.string.lb_vault_is_locked))
         val code = RecoveryCode.generate()
         saveKeyFile(kf.copy(recovery = KeySlots.create(RecoveryCode.normalise(code), key, kf.vaultId.unb64(), "recovery", null)))
         return code
@@ -340,8 +342,8 @@ object Vault {
     /** Hands the main key to [seal], which must encrypt it with the fingerprint-protected key. */
     @Synchronized
     fun enableBio(seal: (ByteArray) -> BioSlot) {
-        val kf = keyFile ?: throw IllegalStateException("No vault")
-        val key = mk ?: throw IllegalStateException("Vault is locked")
+        val kf = keyFile ?: throw IllegalStateException(tr(R.string.lb_no_vault))
+        val key = mk ?: throw IllegalStateException(tr(R.string.lb_vault_is_locked))
         saveKeyFile(kf.copy(bio = seal(key)))
     }
 
@@ -353,8 +355,8 @@ object Vault {
     }
 
     fun backupTo(out: java.io.OutputStream, password: CharArray, progress: (Long, Long) -> Unit) {
-        val key = mk ?: throw IllegalStateException("Vault is locked")
-        if (store == null) throw IllegalStateException("Vault is locked")
+        val key = mk ?: throw IllegalStateException(tr(R.string.lb_vault_is_locked))
+        if (store == null) throw IllegalStateException(tr(R.string.lb_vault_is_locked))
         Backup.write(out, password, key, files, progress)
     }
 

@@ -3,6 +3,8 @@
 // Forks must keep the torusapps.com credit. See NOTICE.
 package uk.jj.lockbox.sec
 
+import uk.jj.lockbox.*
+
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -53,7 +55,7 @@ private fun generate(spec: (Boolean) -> KeyGenParameterSpec, context: Context, t
 class KeystoreBinder(private val context: Context) : DeviceBinder {
     private fun key(create: Boolean): SecretKey {
         (keyStore().getKey(BIND_ALIAS, null) as? SecretKey)?.let { return it }
-        if (!create) throw IllegalStateException("Device key is missing")
+        if (!create) throw IllegalStateException(tr(R.string.lb_device_key_is_missing))
         return generate({ strong ->
             KeyGenParameterSpec.Builder(BIND_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
@@ -146,7 +148,7 @@ object Bio {
         val p = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 val c = result.cryptoObject?.cipher
-                if (c != null) onOk(c) else onFail("The fingerprint sensor did not release the key")
+                if (c != null) onOk(c) else onFail(tr(R.string.lb_the_fingerprint_sensor_did_not_release))
             }
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -156,7 +158,7 @@ object Bio {
             }
         })
         val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(title).setSubtitle(subtitle).setNegativeButtonText("Cancel")
+            .setTitle(title).setSubtitle(subtitle).setNegativeButtonText(tr(R.string.lb_cancel))
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
             .setConfirmationRequired(false)
             .build()
@@ -206,12 +208,12 @@ object SecurityCheck {
         val km = c.getSystemService(android.app.KeyguardManager::class.java)
         val secure = km?.isDeviceSecure == true
         return listOf(
-            CheckLine("Phone not rooted", !rooted, if (rooted) "This phone looks rooted. A rooted phone can let other apps read LockBox while it is open." else "No sign of root access."),
-            CheckLine("Genuine LockBox", genuine, if (genuine) "This copy is signed with the LockBox key." else "This copy is not signed with the LockBox key. Remove it and install from the official release page."),
-            CheckLine("Release build", !debuggable, if (debuggable) "This is a test build." else "Not a test build."),
-            CheckLine("Phone screen lock set", secure, if (secure) "The phone has a screen lock." else "Set a screen lock on the phone. Without one the phone's own storage protection is weaker."),
-            CheckLine("Security chip", strong, if (strong) "The phone's separate security chip (StrongBox) guards the key." else "The key is guarded by the phone's secure area. A separate security chip is not in use on this phone."),
-            CheckLine("No internet access", true, "LockBox has no internet permission. It cannot send anything anywhere."),
+            CheckLine(tr(R.string.lb_phone_not_rooted), !rooted, if (rooted) tr(R.string.lb_this_phone_looks_rooted_a_rooted) else tr(R.string.lb_no_sign_of_root_access)),
+            CheckLine(tr(R.string.lb_genuine_lockbox), genuine, if (genuine) tr(R.string.lb_this_copy_is_signed_with_the) else tr(R.string.lb_this_copy_is_not_signed_with)),
+            CheckLine(tr(R.string.lb_release_build), !debuggable, if (debuggable) tr(R.string.lb_this_is_a_test_build) else tr(R.string.lb_not_a_test_build)),
+            CheckLine(tr(R.string.lb_phone_screen_lock_set), secure, if (secure) tr(R.string.lb_the_phone_has_a_screen_lock) else tr(R.string.lb_set_a_screen_lock_on_the)),
+            CheckLine(tr(R.string.lb_security_chip), strong, if (strong) tr(R.string.lb_the_phone_s_separate_security_chip) else tr(R.string.lb_the_key_is_guarded_by_the)),
+            CheckLine(tr(R.string.lb_no_internet_access), true, tr(R.string.lb_lockbox_has_no_internet_permission_it)),
         )
     }
 }

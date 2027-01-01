@@ -3,6 +3,8 @@
 // Forks must keep the torusapps.com credit. See NOTICE.
 package uk.jj.lockbox.io
 
+import uk.jj.lockbox.*
+
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
@@ -46,7 +48,7 @@ import java.nio.channels.SeekableByteChannel
 import java.util.concurrent.ConcurrentHashMap
 
 fun kindOf(mime: String, name: String): Kind {
-    val ext = name.substringAfterLast('.', "").lowercase()
+    val ext = name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
     return when {
         mime.startsWith("image/") -> Kind.PHOTO
         mime.startsWith("video/") -> Kind.VIDEO
@@ -63,7 +65,7 @@ fun kindOf(mime: String, name: String): Kind {
 }
 
 fun isTextLike(item: VItem): Boolean {
-    val ext = item.name.substringAfterLast('.', "").lowercase()
+    val ext = item.name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
     return item.mime.startsWith("text/") || item.mime == "application/json" ||
         ext in setOf("txt", "md", "csv", "json", "xml", "log", "ini", "yaml", "yml", "html", "htm")
 }
@@ -72,9 +74,9 @@ fun isPdf(item: VItem) = item.mime == "application/pdf" || item.name.endsWith(".
 
 fun humanSize(b: Long): String = when {
     b < 1024 -> "$b B"
-    b < 1024 * 1024 -> "%.0f KB".format(b / 1024.0)
-    b < 1024L * 1024 * 1024 -> "%.1f MB".format(b / 1048576.0)
-    else -> "%.2f GB".format(b / 1073741824.0)
+    b < 1024 * 1024 -> "%.0f KB".format(Language.locale, b / 1024.0)
+    b < 1024L * 1024 * 1024 -> "%.1f MB".format(Language.locale, b / 1048576.0)
+    else -> "%.2f GB".format(Language.locale, b / 1073741824.0)
 }
 
 /** A read-only file handle that decrypts on the fly. Nothing unscrambled is written to storage. */
@@ -152,9 +154,9 @@ class VaultProvider : ContentProvider() {
     }
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
-        val it = item(uri) ?: throw FileNotFoundException("Not available")
-        val store = Vault.store ?: throw FileNotFoundException("Locked")
-        if (mode != "r") throw FileNotFoundException("Read only")
+        val it = item(uri) ?: throw FileNotFoundException(tr(R.string.lb_not_available))
+        val store = Vault.store ?: throw FileNotFoundException(tr(R.string.locked))
+        if (mode != "r") throw FileNotFoundException(tr(R.string.lb_read_only))
         return ProxyFd.forItem(context!!, store, it)
     }
 
@@ -360,7 +362,7 @@ object Importer {
         val n = name ?: uri.lastPathSegment?.substringAfterLast('/') ?: "File"
         var mime = try { c.contentResolver.getType(uri) } catch (e: Exception) { null }
         if (mime == null || mime == "application/octet-stream") {
-            val ext = n.substringAfterLast('.', "").lowercase()
+            val ext = n.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
             mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: mime ?: "application/octet-stream"
         }
         return Meta(n, mime, if (modified > 0) modified else System.currentTimeMillis())
@@ -375,7 +377,7 @@ object Importer {
 
     /** Encrypts each file into the vault, checks the stored copy, and only then removes the original if asked to. */
     fun run(c: Context, uris: List<Uri>, folderId: String?, removeOriginals: Boolean, progress: (Int, Int, String) -> Unit): ImportReport {
-        val store = Vault.store ?: throw IllegalStateException("Vault is locked")
+        val store = Vault.store ?: throw IllegalStateException(tr(R.string.lb_vault_is_locked))
         var ok = 0
         val failed = ArrayList<String>()
         var removed = 0
@@ -385,7 +387,7 @@ object Importer {
             progress(i, uris.size, m.name)
             val id = Rng.id()
             try {
-                val size = (c.contentResolver.openInputStream(uri) ?: throw java.io.IOException("Could not open")).use { store.addBlob(id, it) }
+                val size = (c.contentResolver.openInputStream(uri) ?: throw java.io.IOException(tr(R.string.lb_could_not_open))).use { store.addBlob(id, it) }
                 var item = VItem(
                     id = id, name = m.name, mime = m.mime, size = size, kind = kindOf(m.mime, m.name),
                     folderId = folderId, added = System.currentTimeMillis(), modified = m.modified,
@@ -399,7 +401,7 @@ object Importer {
                 }
             } catch (e: Throwable) {
                 store.deleteBlob(id)
-                failed.add("${m.name}: ${e.message ?: "could not be added"}")
+                failed.add(tr(R.string.import_failure, m.name, e.message ?: tr(R.string.lb_could_not_be_added)))
                 if (!Vault.isUnlocked) return ImportReport(ok, failed, removed, left)
             }
         }
@@ -409,8 +411,8 @@ object Importer {
 
     /** Writes an unscrambled copy to a place the user picked. */
     fun exportTo(c: Context, item: VItem, target: Uri) {
-        val store = Vault.store ?: throw IllegalStateException("Vault is locked")
-        (c.contentResolver.openOutputStream(target) ?: throw java.io.IOException("Could not write there")).use { out ->
+        val store = Vault.store ?: throw IllegalStateException(tr(R.string.lb_vault_is_locked))
+        (c.contentResolver.openOutputStream(target) ?: throw java.io.IOException(tr(R.string.lb_could_not_write_there))).use { out ->
             store.openBlob(item.id).use { it.copyTo(out, 1 shl 18) }
         }
     }

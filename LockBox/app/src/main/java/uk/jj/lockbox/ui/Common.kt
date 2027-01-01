@@ -3,6 +3,11 @@
 // Forks must keep the torusapps.com credit. See NOTICE.
 package uk.jj.lockbox.ui
 
+import uk.jj.lockbox.*
+import uk.jj.lockbox.R
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -136,8 +141,8 @@ object AppState {
     }
 }
 
-fun fmtDate(t: Long): String = SimpleDateFormat("d MMM yyyy, HH:mm", Locale.UK).format(Date(t))
-fun fmtDay(t: Long): String = SimpleDateFormat("d MMM yyyy", Locale.UK).format(Date(t))
+fun fmtDate(t: Long): String = SimpleDateFormat("d MMM yyyy, HH:mm", Language.locale).format(Date(t))
+fun fmtDay(t: Long): String = SimpleDateFormat("d MMM yyyy", Language.locale).format(Date(t))
 fun fmtDuration(ms: Long): String {
     val s = ms / 1000
     return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
@@ -154,9 +159,12 @@ fun Page(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = {
+                    if (Language.translated) FittedLabel(title, MaterialTheme.typography.titleLarge, 2)
+                    else Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
                 navigationIcon = {
-                    if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                    if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr(R.string.lb_back)) }
                 },
                 actions = actions,
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -203,7 +211,12 @@ fun SettingRow(
             Spacer(Modifier.width(16.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+            val titleColor = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+            if (Language.translated && title.length > 10 && title.none { it.isWhitespace() }) {
+                CompositionLocalProvider(LocalContentColor provides titleColor) {
+                    FittedLabel(title, MaterialTheme.typography.bodyLarge, 2)
+                }
+            } else Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (trailing != null) { Spacer(Modifier.width(8.dp)); trailing() }
@@ -224,25 +237,25 @@ fun ConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { Text(text) },
+        text = { Text(text, Modifier.translationScroll()) },
         confirmButton = {
             TextButton(onClick = onConfirm) { Text(confirm, color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.lb_cancel)) } },
     )
 }
 
 @Composable
 fun InfoDialog(title: String, text: String, onDismiss: () -> Unit) {
     AlertDialog(
-        onDismissRequest = onDismiss, title = { Text(title) }, text = { Text(text) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
+        onDismissRequest = onDismiss, title = { Text(title) }, text = { Text(text, Modifier.translationScroll()) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.lb_ok)) } },
     )
 }
 
 @Composable
 fun InputDialog(
-    title: String, initial: String = "", label: String = "", confirm: String = "Save",
+    title: String, initial: String = "", label: String = "", confirm: String = tr(R.string.lb_save),
     onDismiss: () -> Unit, onConfirm: (String) -> Unit,
 ) {
     var v by remember { mutableStateOf(initial) }
@@ -251,17 +264,17 @@ fun InputDialog(
         title = { Text(title) },
         text = { OutlinedTextField(value = v, onValueChange = { v = it }, label = { Text(label) }, singleLine = true) },
         confirmButton = { TextButton(enabled = v.isNotBlank(), onClick = { onConfirm(v.trim()) }) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.lb_cancel)) } },
     )
 }
 
 @Composable
-fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T, onDismiss: () -> Unit, onPick: (T) -> Unit) {
+fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T, onDismiss: () -> Unit, scroll: Boolean = false, onPick: (T) -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column {
+            Column(if (scroll || Language.translated) Modifier.verticalScroll(rememberScrollState()) else Modifier) {
                 options.forEach { (value, label) ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onPick(value) }.padding(vertical = 6.dp),
@@ -273,7 +286,7 @@ fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T,
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.lb_close)) } },
     )
 }
 
@@ -286,7 +299,7 @@ fun BusyDialog(text: String, progress: Float? = null) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (progress == null) CircularProgressIndicator() else LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(16.dp))
-                Text(text, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(text, Modifier.translationScroll(), maxLines = if (Language.translated) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
             }
         },
     )
@@ -331,4 +344,18 @@ fun keepScreenOn(activity: android.app.Activity, on: Boolean) {
         if (on) activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
+}
+
+@Composable
+fun Modifier.translationScroll(): Modifier =
+    if (Language.translated) verticalScroll(rememberScrollState()) else this
+
+@Composable
+fun FittedLabel(value: String, style: androidx.compose.ui.text.TextStyle, lines: Int) {
+    androidx.compose.foundation.text.BasicText(
+        text = value,
+        style = style.copy(color = LocalContentColor.current, lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified),
+        maxLines = if (value.none { it.isWhitespace() } && Language.locale.language != "zh") 1 else lines,
+        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
+    )
 }

@@ -3,20 +3,22 @@
 // Forks must keep the torusapps.com credit. See NOTICE.
 package uk.jj.lockbox.util
 
+import uk.jj.lockbox.*
+
 import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
 
 /** A small, real calculator: + − × ÷, brackets, percent, decimals. */
 object CalcEngine {
-    class CalcError(message: String) : Exception(message)
+    class CalcError(val textId: Int, message: String) : Exception(message)
 
     private val MC = MathContext(20, RoundingMode.HALF_EVEN)
 
     fun evaluate(expr: String): String {
         val p = Parser(expr.replace(" ", "").replace(",", ""))
         val v = p.expr()
-        if (!p.atEnd()) throw CalcError("Error")
+        if (!p.atEnd()) throw CalcError(R.string.lb_error, "Error")
         return format(v)
     }
 
@@ -51,7 +53,7 @@ object CalcEngine {
                     '÷', '/' -> {
                         i++
                         val d = factor()
-                        if (d.signum() == 0) throw CalcError("Can't divide by zero")
+                        if (d.signum() == 0) throw CalcError(R.string.lb_can_t_divide_by_zero, "Can't divide by zero")
                         v = v.divide(d, MC)
                     }
                     '(' -> v = v.multiply(factor(), MC)
@@ -77,8 +79,8 @@ object CalcEngine {
             }
             val start = i
             while (i < s.length && (s[i].isDigit() || s[i] == '.')) i++
-            if (start == i) throw CalcError("Error")
-            return try { BigDecimal(s.substring(start, i)) } catch (e: NumberFormatException) { throw CalcError("Error") }
+            if (start == i) throw CalcError(R.string.lb_error, "Error")
+            return try { BigDecimal(s.substring(start, i)) } catch (e: NumberFormatException) { throw CalcError(R.string.lb_error, "Error") }
         }
     }
 }

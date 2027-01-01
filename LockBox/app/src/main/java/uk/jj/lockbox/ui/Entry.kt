@@ -3,6 +3,9 @@
 // Forks must keep the torusapps.com credit. See NOTICE.
 package uk.jj.lockbox.ui
 
+import uk.jj.lockbox.*
+import uk.jj.lockbox.R
+
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -61,11 +64,11 @@ import uk.jj.lockbox.vault.UnlockResult
 import uk.jj.lockbox.vault.Vault
 
 fun pinProblem(pin: String): String? {
-    if (pin.length < Vault.MIN_PIN) return "Use at least ${Vault.MIN_PIN} digits."
-    if (pin.all { it == pin[0] }) return "That PIN is too easy to guess."
+    if (pin.length < Vault.MIN_PIN) return tr(R.string.lb_use_at_least_digits, Vault.MIN_PIN)
+    if (pin.all { it == pin[0] }) return tr(R.string.lb_that_pin_is_too_easy_to)
     val up = pin.zipWithNext().all { (a, b) -> b - a == 1 }
     val down = pin.zipWithNext().all { (a, b) -> a - b == 1 }
-    if (up || down) return "That PIN is too easy to guess."
+    if (up || down) return tr(R.string.lb_that_pin_is_too_easy_to)
     return null
 }
 
@@ -81,7 +84,7 @@ fun passwordStrength(p: String): Pair<Int, String> {
         p.length >= 10 && classes >= 2 -> 2
         else -> 1
     }
-    return score to listOf("Too short", "Fair", "Good", "Strong")[score]
+    return score to listOf(tr(R.string.lb_too_short), tr(R.string.lb_fair), tr(R.string.lb_good), tr(R.string.lb_strong))[score]
 }
 
 fun fmtWait(ms: Long): String {
@@ -111,11 +114,11 @@ fun PinPad(enabled: Boolean, onDigit: (Char) -> Unit, onBack: () -> Unit, onOk: 
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-            PadKey(null, Icons.Rounded.Backspace, enabled, desc = "Delete") { onBack() }
+            PadKey(null, Icons.Rounded.Backspace, enabled, desc = tr(R.string.lb_delete)) { onBack() }
             PadKey("0", null, enabled) { onDigit('0') }
-            PadKey(null, Icons.Rounded.CheckCircle, enabled, MaterialTheme.colorScheme.primary, desc = "OK") { onOk() }
+            PadKey(null, Icons.Rounded.CheckCircle, enabled, MaterialTheme.colorScheme.primary, desc = tr(R.string.lb_ok)) { onOk() }
         }
-        Text("Tap the tick when you've finished", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr(R.string.lb_tap_the_tick_when_you_ve), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -176,14 +179,14 @@ fun LockScreen(activity: FragmentActivity) {
                     val limit = Prefs.wipeAfter
                     val fails = Vault.failCount
                     msg = when {
-                        limit > 0 -> "Wrong. ${limit - fails} ${if (limit - fails == 1) "try" else "tries"} left before everything is deleted."
-                        viaRecovery -> "That recovery code is not right."
-                        else -> "Wrong ${if (isPin) "PIN" else "password"}."
+                        limit > 0 -> qty(R.plurals.lb_wrong_tries_left_before_everything_is, limit - fails, limit - fails)
+                        viaRecovery -> tr(R.string.lb_that_recovery_code_is_not_right)
+                        else -> (if (isPin) tr(R.string.lb_wrong_pin) else tr(R.string.lb_wrong_password))
                     }
                     waitMs = Vault.remainingWaitMs()
                 }
                 is UnlockResult.Wait -> waitMs = r.ms
-                is UnlockResult.Wiped -> msg = "Too many wrong tries. The vault has been deleted."
+                is UnlockResult.Wiped -> msg = tr(R.string.lb_too_many_wrong_tries_the_vault)
                 is UnlockResult.Failed -> msg = r.message
             }
         }
@@ -195,13 +198,13 @@ fun LockScreen(activity: FragmentActivity) {
         if (cipher == null) {
             Vault.disableBio()
             bioOk = false
-            msg = "Fingerprint unlock was switched off because the fingerprints on this phone changed. Turn it on again in Settings."
+            msg = tr(R.string.lb_fingerprint_unlock_was_switched_off_because)
             return
         }
-        Bio.prompt(activity, "Unlock", "Confirm it's you", cipher, onOk = { c ->
+        Bio.prompt(activity, tr(R.string.lb_unlock), tr(R.string.lb_confirm_it_s_you), cipher, onOk = { c ->
             scope.launch {
                 val r = withContext(Dispatchers.Default) {
-                    try { Vault.unlockWithBio(c.doFinal(slot.ct.unb64())) } catch (e: Exception) { UnlockResult.Failed("Fingerprint unlock failed. Use your ${if (isPin) "PIN" else "password"}.") }
+                    try { Vault.unlockWithBio(c.doFinal(slot.ct.unb64())) } catch (e: Exception) { UnlockResult.Failed((if (isPin) tr(R.string.lb_fingerprint_unlock_failed_use_your_pin) else tr(R.string.lb_fingerprint_unlock_failed_use_your_password))) }
                 }
                 if (r is UnlockResult.Failed) msg = r.message
             }
@@ -217,12 +220,12 @@ fun LockScreen(activity: FragmentActivity) {
     ) {
         Spacer(Modifier.height(28.dp))
         EntryHeader(
-            "LockBox",
+            tr(R.string.app_name),
             when {
-                waiting -> "Too many wrong tries. Try again in ${fmtWait(waitMs)}."
-                busy -> "Checking…"
-                isPin -> "Enter your PIN, then tap the tick"
-                else -> "Enter your password"
+                waiting -> tr(R.string.lb_too_many_wrong_tries_try_again, fmtWait(waitMs))
+                busy -> tr(R.string.lb_checking)
+                isPin -> tr(R.string.lb_enter_your_pin_then_tap_the)
+                else -> tr(R.string.lb_enter_your_password)
             },
         )
         Spacer(Modifier.height(18.dp))
@@ -243,47 +246,47 @@ fun LockScreen(activity: FragmentActivity) {
         } else {
             OutlinedTextField(
                 value = pw, onValueChange = { pw = it }, enabled = !busy && !waiting, singleLine = true,
-                label = { Text("Password") },
+                label = { Text(tr(R.string.lb_password)) },
                 visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
                 keyboardActions = KeyboardActions(onDone = { if (pw.isNotEmpty()) attempt(pw.toCharArray()) }),
-                trailingIcon = { IconButton(onClick = { show = !show }) { Icon(if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, "Show") } },
+                trailingIcon = { IconButton(onClick = { show = !show }) { Icon(if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, tr(R.string.lb_show)) } },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
             )
             Spacer(Modifier.height(16.dp))
-            Button(onClick = { attempt(pw.toCharArray()) }, enabled = pw.isNotEmpty() && !busy && !waiting, modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp).height(52.dp)) {
-                Text("Unlock")
+            Button(onClick = { attempt(pw.toCharArray()) }, enabled = pw.isNotEmpty() && !busy && !waiting, modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp).heightIn(min = 52.dp, max = if (Language.translated) androidx.compose.ui.unit.Dp.Infinity else 52.dp)) {
+                Text(tr(R.string.lb_unlock))
             }
         }
         Spacer(Modifier.height(18.dp))
         if (Vault.hasBio) {
             if (bioOk) {
                 FilledTonalButton(onClick = { doBio() }, enabled = !busy) {
-                    Icon(Icons.Rounded.Fingerprint, null); Spacer(Modifier.width(8.dp)); Text("Use fingerprint")
+                    Icon(Icons.Rounded.Fingerprint, null); Spacer(Modifier.width(8.dp)); Text(tr(R.string.lb_use_fingerprint))
                 }
             } else if (!waiting) {
                 Text(
-                    "Fingerprint works once you've entered your ${if (isPin) "PIN" else "password"} after a restart.",
+                    (if (isPin) tr(R.string.lb_fingerprint_works_once_you_ve_entered) else tr(R.string.lb_fingerprint_works_once_you_ve_entered_alt)),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 40.dp),
                 )
             }
         }
         Spacer(Modifier.height(6.dp))
-        TextButton(onClick = { recovery = true }, enabled = !busy && !waiting) { Text(if (isPin) "Forgot PIN?" else "Forgot password?") }
+        TextButton(onClick = { recovery = true }, enabled = !busy && !waiting) { Text(if (isPin) tr(R.string.lb_forgot_pin) else tr(R.string.lb_forgot_password)) }
     }
 
     if (recovery) {
         var code by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { recovery = false },
-            title = { Text("Recovery code") },
+            title = { Text(tr(R.string.lb_recovery_code)) },
             text = {
-                Column {
-                    Text("Type the 20-character code you wrote down when you set LockBox up. It is the only other way in.")
+                Column(Modifier.translationScroll()) {
+                    Text(tr(R.string.lb_type_the_20_character_code_you))
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
-                        value = code, onValueChange = { code = it.uppercase() }, singleLine = true,
+                        value = code, onValueChange = { code = it.uppercase(java.util.Locale.ROOT) }, singleLine = true,
                         placeholder = { Text("XXXXX-XXXXX-XXXXX-XXXXX") },
                         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                         textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace),
@@ -291,9 +294,9 @@ fun LockScreen(activity: FragmentActivity) {
                 }
             },
             confirmButton = {
-                TextButton(enabled = RecoveryCode.looksComplete(code), onClick = { recovery = false; attempt(RecoveryCode.normalise(code), true) }) { Text("Unlock") }
+                TextButton(enabled = RecoveryCode.looksComplete(code), onClick = { recovery = false; attempt(RecoveryCode.normalise(code), true) }) { Text(tr(R.string.lb_unlock)) }
             },
-            dismissButton = { TextButton(onClick = { recovery = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { recovery = false }) { Text(tr(R.string.lb_cancel)) } },
         )
     }
 }
@@ -315,18 +318,18 @@ fun MethodPicker(bioAvailable: Boolean, current: MethodChoice?, onPick: (MethodC
             Column(Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.45f), modifier = Modifier.weight(1f))
-                    if (badge != null) Pill(badge, if (badge == "Best") MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary)
+                    if (badge != null) Pill(badge, if (m.bio) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary)
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
-    val noBio = if (bioAvailable) "" else " No fingerprint is set up on this phone."
-    option("Password + fingerprint", "A long password protects the files. Fingerprint gets you in quickly day to day.$noBio", "Best", MethodChoice("PASSWORD", true), bioAvailable)
-    option("Password only", "Strongest against someone who takes the phone apart. Slower to type every time.", "Strong", MethodChoice("PASSWORD", false))
-    option("PIN + fingerprint", "Quick. A PIN is short, so it relies on the phone's security chip to stop guessing.$noBio", null, MethodChoice("PIN", true), bioAvailable)
-    option("PIN only", "Quickest to set up, weakest of the four. 6 to 12 digits.", null, MethodChoice("PIN", false))
+
+    option(tr(R.string.lb_password_fingerprint), if (bioAvailable) tr(R.string.lb_a_long_password_protects_the_files) else tr(R.string.lb_a_long_password_protects_the_files_alt), tr(R.string.lb_best), MethodChoice("PASSWORD", true), bioAvailable)
+    option(tr(R.string.lb_password_only), tr(R.string.lb_strongest_against_someone_who_takes_the), tr(R.string.lb_strong), MethodChoice("PASSWORD", false))
+    option(tr(R.string.lb_pin_fingerprint), if (bioAvailable) tr(R.string.lb_quick_a_pin_is_short_so) else tr(R.string.lb_quick_a_pin_is_short_so_alt), null, MethodChoice("PIN", true), bioAvailable)
+    option(tr(R.string.lb_pin_only), tr(R.string.lb_quickest_to_set_up_weakest_of), null, MethodChoice("PIN", false))
 }
 
 @Composable
@@ -343,11 +346,11 @@ fun SecretSetup(method: String, onBack: () -> Unit, onDone: (CharArray) -> Unit)
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-            IconButton(onClick = { if (confirming) { confirming = false; second = ""; error = null } else onBack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            IconButton(onClick = { if (confirming) { confirming = false; second = ""; error = null } else onBack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr(R.string.lb_back)) }
         }
         EntryHeader(
-            if (isPin) (if (confirming) "Enter the PIN again" else "Choose a PIN") else "Choose a password",
-            if (isPin) "6 to 12 digits. Avoid dates and simple patterns." else "At least 8 characters. Longer is stronger: three or four random words work well.",
+            if (isPin) (if (confirming) tr(R.string.lb_enter_the_pin_again) else tr(R.string.lb_choose_a_pin)) else tr(R.string.lb_choose_a_password),
+            if (isPin) tr(R.string.lb_6_to_12_digits_avoid_dates) else tr(R.string.lb_at_least_8_characters_longer_is),
         )
         Spacer(Modifier.height(14.dp))
         Box(Modifier.heightIn(min = 40.dp).padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
@@ -366,16 +369,16 @@ fun SecretSetup(method: String, onBack: () -> Unit, onDone: (CharArray) -> Unit)
                         val p = pinProblem(first)
                         if (p != null) { error = p; first = "" } else confirming = true
                     } else if (second == first) onDone(first.toCharArray())
-                    else { error = "The two PINs don't match. Start again."; first = ""; second = ""; confirming = false }
+                    else { error = tr(R.string.lb_the_two_pins_don_t_match); first = ""; second = ""; confirming = false }
                 },
             )
         } else {
             val (score, label) = passwordStrength(first)
             OutlinedTextField(
-                value = first, onValueChange = { first = it; error = null }, singleLine = true, label = { Text("Password") },
+                value = first, onValueChange = { first = it; error = null }, singleLine = true, label = { Text(tr(R.string.lb_password)) },
                 visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next, autoCorrectEnabled = false),
-                trailingIcon = { IconButton(onClick = { show = !show }) { Icon(if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, "Show") } },
+                trailingIcon = { IconButton(onClick = { show = !show }) { Icon(if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, tr(R.string.lb_show)) } },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
             )
             if (first.isNotEmpty()) {
@@ -390,7 +393,7 @@ fun SecretSetup(method: String, onBack: () -> Unit, onDone: (CharArray) -> Unit)
             }
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
-                value = second, onValueChange = { second = it; error = null }, singleLine = true, label = { Text("Password again") },
+                value = second, onValueChange = { second = it; error = null }, singleLine = true, label = { Text(tr(R.string.lb_password_again)) },
                 visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
@@ -399,14 +402,14 @@ fun SecretSetup(method: String, onBack: () -> Unit, onDone: (CharArray) -> Unit)
             Button(
                 onClick = {
                     when {
-                        first.length < 8 -> error = "Use at least 8 characters."
-                        first != second -> error = "The two passwords don't match."
+                        first.length < 8 -> error = tr(R.string.lb_use_at_least_8_characters)
+                        first != second -> error = tr(R.string.lb_the_two_passwords_don_t_match)
                         else -> onDone(first.toCharArray())
                     }
                 },
                 enabled = first.isNotEmpty() && second.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp).height(52.dp),
-            ) { Text("Continue") }
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp).heightIn(min = 52.dp, max = if (Language.translated) androidx.compose.ui.unit.Dp.Infinity else 52.dp),
+            ) { Text(tr(R.string.lb_continue)) }
         }
     }
 }
@@ -436,41 +439,41 @@ fun Onboarding(activity: FragmentActivity) {
             Spacer(Modifier.height(36.dp))
             IconBubble(Icons.Rounded.Lock, MaterialTheme.colorScheme.primary, 84)
             Spacer(Modifier.height(20.dp))
-            Text("LockBox", style = MaterialTheme.typography.headlineLarge)
-            Text("A private, encrypted folder", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr(R.string.app_name), style = MaterialTheme.typography.headlineLarge)
+            Text(tr(R.string.lb_a_private_encrypted_folder), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(28.dp))
             SectionCard(Modifier.padding(horizontal = 0.dp)) {
-                SettingRow(Icons.Rounded.Shield, "Encrypted on this phone", "Every file is scrambled with AES-256 before it is stored. Without your PIN or password it cannot be read.")
-                SettingRow(Icons.Rounded.WifiOff, "No internet access", "LockBox has no internet permission. Nothing can be sent anywhere.")
-                SettingRow(Icons.Rounded.Key, "Only you hold the key", "There is no account and no reset by email. If you lose your PIN or password and your recovery code, the contents are gone for good.")
+                SettingRow(Icons.Rounded.Shield, tr(R.string.lb_encrypted_on_this_phone), tr(R.string.lb_every_file_is_scrambled_with_aes))
+                SettingRow(Icons.Rounded.WifiOff, tr(R.string.lb_no_internet_access), tr(R.string.lb_lockbox_has_no_internet_permission_nothing))
+                SettingRow(Icons.Rounded.Key, tr(R.string.lb_only_you_hold_the_key), tr(R.string.lb_there_is_no_account_and_no))
             }
             Spacer(Modifier.height(24.dp))
-            Button(onClick = { restoredMk = null; step = "method" }, modifier = Modifier.fillMaxWidth().height(54.dp)) { Text("Create my LockBox") }
+            Button(onClick = { restoredMk = null; step = "method" }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp, max = if (Language.translated) androidx.compose.ui.unit.Dp.Infinity else 54.dp)) { Text(tr(R.string.lb_create_my_lockbox)) }
             Spacer(Modifier.height(8.dp))
-            TextButton(onClick = { pickBackup.launch(arrayOf("*/*")) }) { Text("Restore from a backup file") }
+            TextButton(onClick = { pickBackup.launch(arrayOf("*/*")) }) { Text(tr(R.string.lb_restore_from_a_backup_file)) }
         }
 
         "method" -> Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())) {
             BackHandler { step = "welcome" }
             Row(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { step = "welcome" }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-                Text("How do you want to unlock?", style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = { step = "welcome" }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr(R.string.lb_back)) }
+                Text(tr(R.string.lb_how_do_you_want_to_unlock), style = MaterialTheme.typography.titleLarge)
             }
             if (restoredMk != null) Text(
-                "Backup restored. Now choose how to unlock it on this phone.",
+                tr(R.string.lb_backup_restored_now_choose_how_to),
                 color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
             )
             MethodPicker(bioAvailable, choice) { choice = it }
             Spacer(Modifier.height(10.dp))
-            Button(onClick = { step = "secret" }, enabled = choice != null, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(54.dp)) { Text("Continue") }
+            Button(onClick = { step = "secret" }, enabled = choice != null, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).heightIn(min = 54.dp, max = if (Language.translated) androidx.compose.ui.unit.Dp.Infinity else 54.dp)) { Text(tr(R.string.lb_continue)) }
             Text(
-                "You can change this later in Settings.", style = MaterialTheme.typography.bodySmall,
+                tr(R.string.lb_you_can_change_this_later_in), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp),
             )
         }
 
         "secret" -> SecretSetup(choice!!.method, onBack = { step = "method" }) { secret ->
-            busy = "Creating your LockBox…"
+            busy = tr(R.string.lb_creating_your_lockbox)
             scope.launch {
                 try {
                     val picked = choice!!
@@ -485,7 +488,7 @@ fun Onboarding(activity: FragmentActivity) {
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Throwable) {
-                    error = "LockBox could not be created: ${e.message}"
+                    error = tr(R.string.lb_lockbox_could_not_be_created, e.message)
                     step = "method"
                 }
                 busy = null
@@ -497,10 +500,10 @@ fun Onboarding(activity: FragmentActivity) {
         var pw by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { restoreUri = null },
-            title = { Text("Backup password") },
+            title = { Text(tr(R.string.lb_backup_password)) },
             text = {
-                Column {
-                    Text("Type the password you chose when you made this backup.")
+                Column(Modifier.translationScroll()) {
+                    Text(tr(R.string.lb_type_the_password_you_chose_when))
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
                         value = pw, onValueChange = { pw = it }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
@@ -511,7 +514,7 @@ fun Onboarding(activity: FragmentActivity) {
             confirmButton = {
                 TextButton(enabled = pw.isNotEmpty(), onClick = {
                     restoreUri = null
-                    busy = "Restoring…"
+                    busy = tr(R.string.lb_restoring)
                     progress = 0f
                     keepScreenOn(activity, true)
                     scope.launch {
@@ -519,7 +522,7 @@ fun Onboarding(activity: FragmentActivity) {
                             val total = try { ctx.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: 0L } catch (e: Exception) { 0L }
                             val mk = withContext(Dispatchers.IO) {
                                 Vault.files.root.deleteRecursively()
-                                (ctx.contentResolver.openInputStream(uri) ?: throw java.io.IOException("Could not open the file")).use { inp ->
+                                (ctx.contentResolver.openInputStream(uri) ?: throw java.io.IOException(tr(R.string.lb_could_not_open_the_file))).use { inp ->
                                     Backup.restore(inp, pw.toCharArray(), Vault.files, total) { done, all -> if (all > 0) progress = done.toFloat() / all }
                                 }
                             }
@@ -527,18 +530,18 @@ fun Onboarding(activity: FragmentActivity) {
                             step = "method"
                         } catch (e: Throwable) {
                             Vault.files.root.deleteRecursively()
-                            error = e.message ?: "The backup could not be restored."
+                            error = e.message ?: tr(R.string.lb_the_backup_could_not_be_restored)
                         }
                         busy = null; progress = null
                         keepScreenOn(activity, false)
                     }
-                }) { Text("Restore") }
+                }) { Text(tr(R.string.lb_restore)) }
             },
-            dismissButton = { TextButton(onClick = { restoreUri = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { restoreUri = null }) { Text(tr(R.string.lb_cancel)) } },
         )
     }
     busy?.let { BusyDialog(it, progress) }
-    error?.let { InfoDialog("Something went wrong", it) { error = null } }
+    error?.let { InfoDialog(tr(R.string.lb_something_went_wrong), it) { error = null } }
 }
 
 @Composable
@@ -561,10 +564,10 @@ fun RecoveryCodeScreen(activity: FragmentActivity, code: String, onDone: () -> U
         Spacer(Modifier.height(20.dp))
         IconBubble(Icons.Rounded.Key, MaterialTheme.colorScheme.tertiary, 68)
         Spacer(Modifier.height(16.dp))
-        Text("Your recovery code", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Text(tr(R.string.lb_your_recovery_code), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Write this down on paper and keep it somewhere safe. If you forget your PIN or password, this code is the only other way in.",
+            tr(R.string.lb_write_this_down_on_paper_and),
             textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(20.dp))
@@ -575,38 +578,38 @@ fun RecoveryCodeScreen(activity: FragmentActivity, code: String, onDone: () -> U
                 }
                 Spacer(Modifier.height(10.dp))
                 TextButton(onClick = { Clip.copy(ctx, code) }) {
-                    Icon(Icons.Rounded.ContentCopy, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Copy (clears itself afterwards)")
+                    Icon(Icons.Rounded.ContentCopy, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr(R.string.lb_copy_clears_itself_afterwards))
                 }
             }
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            "Anyone who has this code can open your LockBox, so don't keep it as a photo or a note on this phone. It won't be shown again; you can make a new one in Settings.",
+            tr(R.string.lb_anyone_who_has_this_code_can),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { ticked = !ticked }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = ticked, onCheckedChange = { ticked = it })
-            Text("I have written the code down")
+            Text(tr(R.string.lb_i_have_written_the_code_down))
         }
         Spacer(Modifier.height(10.dp))
-        Button(onClick = onDone, enabled = ticked, modifier = Modifier.fillMaxWidth().height(54.dp)) { Text("Continue") }
+        Button(onClick = onDone, enabled = ticked, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp, max = if (Language.translated) androidx.compose.ui.unit.Dp.Infinity else 54.dp)) { Text(tr(R.string.lb_continue)) }
     }
 }
 
 fun enrolBio(activity: FragmentActivity, onDone: (String?) -> Unit) {
     try {
         val cipher = Bio.enrolCipher(activity)
-        Bio.prompt(activity, "Turn on fingerprint unlock", "Scan your fingerprint", cipher, onOk = { c ->
+        Bio.prompt(activity, tr(R.string.lb_turn_on_fingerprint_unlock), tr(R.string.lb_scan_your_fingerprint), cipher, onOk = { c ->
             try {
                 Vault.enableBio { mk -> Bio.slotFrom(c, mk) }
                 onDone(null)
             } catch (e: Exception) {
-                onDone("Fingerprint unlock could not be switched on: ${e.message}")
+                onDone(tr(R.string.lb_fingerprint_unlock_could_not_be_switched, e.message))
             }
-        }, onFail = { onDone(it ?: "Fingerprint unlock was not switched on. You can turn it on in Settings.") })
+        }, onFail = { onDone(it ?: tr(R.string.lb_fingerprint_unlock_was_not_switched_on)) })
     } catch (e: Exception) {
-        onDone("Fingerprint unlock is not available on this phone right now.")
+        onDone(tr(R.string.lb_fingerprint_unlock_is_not_available_on))
     }
 }
 
@@ -640,11 +643,11 @@ fun CalculatorScreen(activity: FragmentActivity) {
     fun doEquals() {
         if (expr.isEmpty()) return
         val secret = expr.length in 4..12 && expr.all { it.isDigit() }
-        result = try { CalcEngine.evaluate(expr) } catch (e: CalcEngine.CalcError) { e.message ?: "Error" }
+        result = try { CalcEngine.evaluate(expr) } catch (e: CalcEngine.CalcError) { tr(e.textId) }
         justEvaluated = true
         if (secret && Vault.state.value == LockState.LOCKED && Vault.method == "PIN") {
             val wait = Vault.remainingWaitMs()
-            if (wait > 0) { result = "Wait ${fmtWait(wait)}"; return }
+            if (wait > 0) { result = tr(R.string.lb_wait, fmtWait(wait)); return }
             val pin = expr.toCharArray()
             scope.launch {
                 val r = withContext(Dispatchers.Default) { Vault.unlock(pin, "Calculator") }
@@ -660,26 +663,32 @@ fun CalculatorScreen(activity: FragmentActivity) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(bg).systemBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp)) {
-        Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp), verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.End) {
+    @Composable
+    fun Display(area: Modifier, wide: Boolean) {
+        Column(area.fillMaxWidth().padding(horizontal = 10.dp), verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.End) {
             Text(
-                expr.ifEmpty { "0" }, color = Color.White, fontSize = if (expr.length > 14) 30.sp else 44.sp,
+                Language.decimal(expr.ifEmpty { "0" }), color = Color.White, fontSize = if (expr.length > 14) 30.sp else 44.sp,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, lineHeight = 48.sp,
             )
             Spacer(Modifier.height(8.dp))
-            Text(result, color = Color(0xFF9A9AA0), fontSize = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (result.firstOrNull()?.let { it.isDigit() || it == '-' } == true) Language.decimal(result) else result, color = Color(0xFF9A9AA0), fontSize = if (Language.translated && result.length > 16) 17.sp else if (wide) 22.sp else 26.sp, maxLines = if (wide || Language.translated) 3 else 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(18.dp))
         }
+    }
+
+    @Composable
+    fun Keys(area: Modifier, wide: Boolean) {
+        val spacing = if (wide) 6.dp else 12.dp
         val rows = listOf(
             listOf("C", "( )", "%", "÷"), listOf("7", "8", "9", "×"), listOf("4", "5", "6", "−"),
             listOf("1", "2", "3", "+"), listOf("⌫", "0", ".", "="),
         )
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(area, verticalArrangement = Arrangement.spacedBy(spacing)) {
             rows.forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(if (wide) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing)) {
                     row.forEach { k ->
                         val isOp = k in listOf("÷", "×", "−", "+", "%", "( )")
-                        val base = Modifier.weight(1f).aspectRatio(1.15f).clip(RoundedCornerShape(50))
+                        val base = Modifier.weight(1f).then(if (wide) Modifier.fillMaxHeight() else Modifier.aspectRatio(1.15f)).clip(RoundedCornerShape(50))
                             .background(if (k == "=") Color(0xFF2E7D4F) else keyBg)
                         val mod = if (k == "=") base.pointerInput(Unit) {
                             awaitEachGesture {
@@ -696,12 +705,26 @@ fun CalculatorScreen(activity: FragmentActivity) {
                         } else base.clickable { press(k) }
                         Box(mod, contentAlignment = Alignment.Center) {
                             Text(
-                                k, fontSize = if (k == "( )") 24.sp else 30.sp,
+                                Language.decimal(k), fontSize = if (wide) 21.sp else if (k == "( )") 24.sp else 30.sp,
                                 color = when { k == "C" -> Color(0xFFFF6B6B); k == "=" -> Color.White; isOp -> opColor; else -> Color.White },
                             )
                         }
                     }
                 }
+            }
+        }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(bg).systemBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp)) {
+        if (maxWidth > maxHeight) {
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                Display(Modifier.weight(0.43f).fillMaxHeight(), true)
+                Keys(Modifier.weight(0.57f).fillMaxHeight(), true)
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Display(Modifier.weight(1f), false)
+                Keys(Modifier, false)
             }
         }
     }

@@ -72,14 +72,22 @@ class MainActivity : FragmentActivity() {
         // Animated opening on a cold start, never while LockBox is disguised as a calculator.
         val firstStart = savedInstanceState == null && !openingOff && !Disguise.on
         setContent {
+            LocalizedContent(this@MainActivity) {
             var opening by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(firstStart) }
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                 Root(this@MainActivity)
-                if (opening) OpeningScreen("LockBox", "An encrypted private folder", androidx.compose.ui.graphics.Color(0xFF0B0F16),
+                if (opening) OpeningScreen(tr(R.string.app_name), tr(R.string.lb_an_encrypted_private_folder), androidx.compose.ui.graphics.Color(0xFF0B0F16),
                     androidx.compose.ui.graphics.Color.White, androidx.compose.ui.graphics.Color(0xFF3E91FF), androidx.compose.ui.graphics.Color(0xFF2470E0),
                     onFinished = { opening = false })
+                }
             }
         }
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Language.refresh()
+        applyTaskLabel()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -103,7 +111,7 @@ class MainActivity : FragmentActivity() {
     }
 
     fun applyTaskLabel() {
-        val label = if (Disguise.on) Disguise.NAMES[uk.jj.lockbox.vault.Prefs.disguise.coerceIn(0, Disguise.NAMES.size - 1)] else "LockBox"
+        val label = if (Disguise.on) Disguise.NAMES[uk.jj.lockbox.vault.Prefs.disguise.coerceIn(0, Disguise.NAMES.size - 1)] else tr(R.string.app_name)
         try {
             if (Build.VERSION.SDK_INT >= 33) setTaskDescription(ActivityManager.TaskDescription.Builder().setLabel(label).build())
             else @Suppress("DEPRECATION") setTaskDescription(ActivityManager.TaskDescription(label))
@@ -187,8 +195,8 @@ fun MainNav(activity: MainActivity) {
         if (Vault.mustSetNewSecret) {
             Vault.mustSetNewSecret = false
             AppState.stack.add(Screen.ChangeSecret)
-            AppState.notice = if (Vault.shortPinUpgrade) "PINs now need at least ${Vault.MIN_PIN} digits to keep LockBox safe from guessing. Set a new PIN of ${Vault.MIN_PIN} or more digits, or a password."
-                else "You're in. Now set a new ${if (Vault.method == "PIN") "PIN" else "password"}."
+            AppState.notice = if (Vault.shortPinUpgrade) tr(R.string.lb_pins_now_need_at_least_digits, Vault.MIN_PIN, Vault.MIN_PIN)
+                else (if (Vault.method == "PIN") tr(R.string.lb_you_re_in_now_set_a) else tr(R.string.lb_you_re_in_now_set_a_alt))
             Vault.shortPinUpgrade = false
         }
     }

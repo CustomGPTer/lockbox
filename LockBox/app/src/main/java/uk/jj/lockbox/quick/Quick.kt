@@ -3,6 +3,8 @@
 // Forks must keep the torusapps.com credit. See NOTICE.
 package uk.jj.lockbox.quick
 
+import uk.jj.lockbox.*
+
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -27,7 +29,7 @@ class LockTileService : TileService() {
     private fun refresh() {
         val t = qsTile ?: return
         t.state = if (Vault.isUnlocked) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        t.label = if (Vault.isUnlocked) "Lock LockBox" else "LockBox locked"
+        t.label = if (Vault.isUnlocked) tr(R.string.tile_label) else tr(R.string.locked_box)
         t.updateTile()
     }
 }
@@ -56,7 +58,8 @@ class LockWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             v.setOnClickPendingIntent(R.id.widget_root, pi)
-            v.setTextViewText(R.id.widget_text, if (Vault.isUnlocked) "Lock now" else "Locked")
+            v.setTextViewText(R.id.widget_text, if (Vault.isUnlocked) tr(R.string.widget_text) else tr(R.string.locked))
+            v.setTextViewTextSize(R.id.widget_text, android.util.TypedValue.COMPLEX_UNIT_SP, if (Language.translated) 11f else 14f)
             return v
         }
 

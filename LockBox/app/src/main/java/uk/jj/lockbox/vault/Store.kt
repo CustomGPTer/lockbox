@@ -3,6 +3,8 @@
 // Forks must keep the torusapps.com credit. See NOTICE.
 package uk.jj.lockbox.vault
 
+import uk.jj.lockbox.*
+
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
@@ -125,7 +127,7 @@ class VaultStore(val files: VaultFiles, mk: ByteArray) {
         val primary = readIndex(files.index)
         val loaded = primary ?: readIndex(files.indexBak)
         if (loaded == null && (files.index.exists() || files.indexBak.exists())) {
-            throw IOException("The vault index could not be read")
+            throw IOException(tr(R.string.lb_the_vault_index_could_not_be))
         }
         _index.value = loaded ?: VaultIndex()
     }
@@ -147,11 +149,11 @@ class VaultStore(val files: VaultFiles, mk: ByteArray) {
             files.indexBak.delete()
             files.index.renameTo(files.indexBak)
         }
-        if (!files.indexTmp.renameTo(files.index)) throw IOException("Could not save the vault index")
+        if (!files.indexTmp.renameTo(files.index)) throw IOException(tr(R.string.lb_could_not_save_the_vault_index))
     }
 
     fun update(f: (VaultIndex) -> VaultIndex): VaultIndex = synchronized(lock) {
-        if (closed) throw IllegalStateException("Vault is locked")
+        if (closed) throw IllegalStateException(tr(R.string.lb_vault_is_locked))
         val n = f(_index.value)
         persist(n)
         _index.value = n
@@ -160,7 +162,7 @@ class VaultStore(val files: VaultFiles, mk: ByteArray) {
 
     /** Encrypts [input] into the vault, then reads it back and checks it matches before keeping it. Returns the plain size. */
     fun addBlob(id: String, input: InputStream, onProgress: (Long) -> Unit = {}): Long {
-        if (closed) throw IllegalStateException("Vault is locked")
+        if (closed) throw IllegalStateException(tr(R.string.lb_vault_is_locked))
         val part = File(files.blobs, "$id.part")
         val md = MessageDigest.getInstance("SHA-256")
         var total = 0L
@@ -189,8 +191,8 @@ class VaultStore(val files: VaultFiles, mk: ByteArray) {
                     back += n
                 }
             }
-            if (back != total || !MessageDigest.isEqual(want, md2.digest())) throw IOException("Check after encrypting failed")
-            if (!part.renameTo(File(files.blobs, id))) throw IOException("Could not store the file")
+            if (back != total || !MessageDigest.isEqual(want, md2.digest())) throw IOException(tr(R.string.lb_check_after_encrypting_failed))
+            if (!part.renameTo(File(files.blobs, id))) throw IOException(tr(R.string.lb_could_not_store_the_file))
             return total
         } catch (e: Throwable) {
             part.delete()
@@ -201,12 +203,12 @@ class VaultStore(val files: VaultFiles, mk: ByteArray) {
     fun blobFile(id: String) = File(files.blobs, id)
 
     fun openBlob(id: String): InputStream {
-        if (closed) throw IOException("Vault is locked")
+        if (closed) throw IOException(tr(R.string.lb_vault_is_locked))
         return sc.decryptFrom(BufferedInputStream(FileInputStream(blobFile(id)), 1 shl 16), aadBlob(id))
     }
 
     fun openSeekable(id: String): SeekableByteChannel {
-        if (closed) throw IOException("Vault is locked")
+        if (closed) throw IOException(tr(R.string.lb_vault_is_locked))
         return sc.seekable(FileInputStream(blobFile(id)).channel, aadBlob(id))
     }
 
@@ -271,7 +273,7 @@ class VaultStore(val files: VaultFiles, mk: ByteArray) {
 }
 
 open class BadBackup(message: String) : Exception(message)
-class WrongBackupPassword : BadBackup("Wrong password, or the backup file is damaged")
+class WrongBackupPassword : BadBackup(tr(R.string.lb_wrong_password_or_the_backup_file))
 
 /**
  * One file holding the whole vault. Layout: magic, Argon2id settings and salt in the clear, then a single
@@ -313,7 +315,7 @@ object Backup {
             FileInputStream(f).use { inp ->
                 while (left > 0) {
                     val n = inp.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
-                    if (n < 0) throw IOException("A stored file changed while backing up")
+                    if (n < 0) throw IOException(tr(R.string.lb_a_stored_file_changed_while_backing))
                     enc.write(buf, 0, n)
                     left -= n; done += n
                     progress(done, total)
@@ -328,10 +330,10 @@ object Backup {
     fun restore(inp: InputStream, password: CharArray, target: VaultFiles, totalBytes: Long = 0, progress: (Long, Long) -> Unit = { _, _ -> }): ByteArray {
         val raw = DataInputStream(BufferedInputStream(inp, 1 shl 16))
         val magic = ByteArray(MAGIC.size)
-        try { raw.readFully(magic) } catch (e: IOException) { throw BadBackup("This is not a LockBox backup") }
-        if (!magic.contentEquals(MAGIC)) throw BadBackup("This is not a LockBox backup")
+        try { raw.readFully(magic) } catch (e: IOException) { throw BadBackup(tr(R.string.lb_this_is_not_a_lockbox_backup)) }
+        if (!magic.contentEquals(MAGIC)) throw BadBackup(tr(R.string.lb_this_is_not_a_lockbox_backup))
         val params = KdfParams(raw.readInt(), raw.readInt(), raw.readInt())
-        if (params.memKb !in 8192..1048576 || params.iterations !in 1..64 || params.parallelism !in 1..16) throw BadBackup("This backup is damaged")
+        if (params.memKb !in 8192..1048576 || params.iterations !in 1..64 || params.parallelism !in 1..16) throw BadBackup(tr(R.string.lb_this_backup_is_damaged))
         val salt = ByteArray(16).also { raw.readFully(it) }
         val header = ByteArrayOutputStream()
         DataOutputStream(header).use {
@@ -341,9 +343,9 @@ object Backup {
         val dec = DataInputStream(BufferedInputStream(StreamCrypto(key).decryptFrom(raw, header.toByteArray()), 1 shl 16))
         key.fill(0)
         val first = try { dec.readUnsignedByte() } catch (e: IOException) { throw WrongBackupPassword() }
-        if (first != T_KEY) throw BadBackup("This backup is damaged")
+        if (first != T_KEY) throw BadBackup(tr(R.string.lb_this_backup_is_damaged))
         val mkLen = dec.readInt()
-        if (mkLen != 32) throw BadBackup("This backup is damaged")
+        if (mkLen != 32) throw BadBackup(tr(R.string.lb_this_backup_is_damaged))
         val mk = ByteArray(32).also { dec.readFully(it) }
         target.mkdirs()
         var done = 0L
@@ -352,16 +354,16 @@ object Backup {
             while (true) {
                 val t = dec.readUnsignedByte()
                 if (t == T_END) break
-                if (t != T_FILE) throw BadBackup("This backup is damaged")
+                if (t != T_FILE) throw BadBackup(tr(R.string.lb_this_backup_is_damaged))
                 val name = dec.readUTF()
                 val len = dec.readLong()
-                if (!NAME_OK.matches(name) || len < 0) throw BadBackup("This backup is damaged")
+                if (!NAME_OK.matches(name) || len < 0) throw BadBackup(tr(R.string.lb_this_backup_is_damaged))
                 val f = File(target.root, name)
                 var left = len
                 SyncOnClose(FileOutputStream(f)).use { o ->
                     while (left > 0) {
                         val n = dec.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
-                        if (n < 0) throw BadBackup("This backup is cut short")
+                        if (n < 0) throw BadBackup(tr(R.string.lb_this_backup_is_cut_short))
                         o.write(buf, 0, n)
                         left -= n; done += n
                         progress(done, totalBytes)
@@ -373,7 +375,7 @@ object Backup {
             throw e
         } catch (e: IOException) {
             target.root.deleteRecursively()
-            throw BadBackup("This backup is cut short or damaged")
+            throw BadBackup(tr(R.string.lb_this_backup_is_cut_short_or))
         }
         return mk
     }

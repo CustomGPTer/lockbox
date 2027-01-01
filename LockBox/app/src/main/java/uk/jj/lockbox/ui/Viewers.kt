@@ -3,6 +3,9 @@
 // Forks must keep the torusapps.com credit. See NOTICE.
 package uk.jj.lockbox.ui
 
+import uk.jj.lockbox.*
+import uk.jj.lockbox.R
+
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
@@ -69,7 +72,7 @@ import uk.jj.lockbox.vault.VaultStore
 private fun ViewerBar(title: String, actions: @Composable RowScope.() -> Unit = {}) {
     TopAppBar(
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 17.sp) },
-        navigationIcon = { IconButton(onClick = { AppState.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+        navigationIcon = { IconButton(onClick = { AppState.pop() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr(R.string.lb_back)) } },
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Black, titleContentColor = Color.White,
@@ -89,8 +92,8 @@ fun PhotoViewer(activity: FragmentActivity, store: VaultStore, ids: List<String>
         containerColor = Color.Black,
         topBar = {
             ViewerBar(current?.name ?: "") {
-                if (ids.size > 1) Text("${pager.currentPage + 1} / ${ids.size}", color = Color.White, modifier = Modifier.padding(end = 6.dp))
-                IconButton(onClick = { details = true }) { Icon(Icons.Rounded.Info, "Details") }
+                if (ids.size > 1) Text(tr(R.string.lb__alt_alt_alt, pager.currentPage + 1, ids.size), color = Color.White, modifier = Modifier.padding(end = 6.dp))
+                IconButton(onClick = { details = true }) { Icon(Icons.Rounded.Info, tr(R.string.lb_details)) }
             }
         },
     ) { pad ->
@@ -160,7 +163,7 @@ private fun ZoomableImage(store: VaultStore, id: String, onZoom: (Boolean) -> Un
                 b.asImageBitmap(), null, contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y },
             )
-            failed -> Text("This picture could not be shown", color = Color.White)
+            failed -> Text(tr(R.string.lb_this_picture_could_not_be_shown), color = Color.White)
             else -> CircularProgressIndicator(color = Color.White)
         }
     }
@@ -236,7 +239,7 @@ fun PdfScreen(store: VaultStore, item: VItem) {
                 val fd = ProxyFd.forItem(ctx, store, item)
                 PdfDoc(fd, PdfRenderer(fd))
             } catch (e: Throwable) {
-                error = if (e is SecurityException) "This PDF is password protected and cannot be shown here." else "This PDF could not be opened."
+                error = if (e is SecurityException) tr(R.string.lb_this_pdf_is_password_protected_and) else tr(R.string.lb_this_pdf_could_not_be_opened)
                 null
             }
         }
@@ -248,9 +251,9 @@ fun PdfScreen(store: VaultStore, item: VItem) {
         containerColor = Color(0xFF202124),
         topBar = {
             ViewerBar(item.name) {
-                doc?.let { Text("${it.pages} p", color = Color.White, modifier = Modifier.padding(end = 4.dp)) }
-                IconButton(onClick = { zoom = if (zoom > 1f) (zoom - 0.5f) else 1f }) { Icon(Icons.Rounded.ZoomOut, "Smaller") }
-                IconButton(onClick = { zoom = (zoom + 0.5f).coerceAtMost(3f) }) { Icon(Icons.Rounded.ZoomIn, "Bigger") }
+                doc?.let { Text(qty(R.plurals.lb_p, it.pages, it.pages), color = Color.White, modifier = Modifier.padding(end = 4.dp)) }
+                IconButton(onClick = { zoom = if (zoom > 1f) (zoom - 0.5f) else 1f }) { Icon(Icons.Rounded.ZoomOut, tr(R.string.lb_smaller)) }
+                IconButton(onClick = { zoom = (zoom + 0.5f).coerceAtMost(3f) }) { Icon(Icons.Rounded.ZoomIn, tr(R.string.lb_bigger)) }
             }
         },
     ) { pad ->
@@ -289,7 +292,7 @@ private fun PdfPage(doc: PdfDoc, index: Int, widthPx: Int, zoom: Float) {
         }
     }
     val b = bmp
-    if (b != null) Image(b.asImageBitmap(), "Page ${index + 1}", contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth())
+    if (b != null) Image(b.asImageBitmap(), tr(R.string.lb_page, index + 1), contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth())
     else Box(Modifier.fillMaxWidth().aspectRatio(0.707f).background(Color.White), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
 }
 
@@ -307,17 +310,17 @@ fun TextScreen(store: VaultStore, item: VItem) {
                     String(buf, 0, n, Charsets.UTF_8)
                 }
             } catch (e: Throwable) {
-                "This file could not be read."
+                tr(R.string.lb_this_file_could_not_be_read)
             }
         }
     }
     Page(item.name, actions = {
-        IconButton(onClick = { text?.let { Clip.copy(ctx, it) } }) { Icon(Icons.Rounded.ContentCopy, "Copy all") }
+        IconButton(onClick = { text?.let { Clip.copy(ctx, it) } }) { Icon(Icons.Rounded.ContentCopy, tr(R.string.lb_copy_all)) }
     }) { pad ->
         val t = text
         if (t == null) Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         else Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp)) {
-            if (item.size > cap) Text("Showing the first part of a long file.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
+            if (item.size > cap) Text(tr(R.string.lb_showing_the_first_part_of_a), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
             Text(t, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 18.sp)
         }
     }

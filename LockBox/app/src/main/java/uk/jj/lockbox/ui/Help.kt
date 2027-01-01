@@ -3,6 +3,9 @@
 // Forks must keep the torusapps.com credit. See NOTICE.
 package uk.jj.lockbox.ui
 
+import uk.jj.lockbox.*
+import uk.jj.lockbox.R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -35,79 +38,78 @@ fun StartNotesScreen(activity: FragmentActivity, onDone: () -> Unit) {
     }
     BackHandler { }
     Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Before you put anything in", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
+        Text(tr(R.string.lb_before_you_put_anything_in), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
         Spacer(Modifier.height(6.dp))
-        Text("Four things that protect you from losing what you store.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
+        Text(tr(R.string.lb_four_things_that_protect_you_from), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
         Spacer(Modifier.height(12.dp))
         SectionCard {
-            SettingRow(Icons.Rounded.DeleteForever, "Uninstalling LockBox deletes everything in it", "So does clearing its storage or data in the phone's Settings > Apps, and resetting the phone. The files live inside the app and nowhere else.", danger = true)
-            SettingRow(Icons.Rounded.Backup, "Make a backup file and keep it off this phone", "Settings > Back up and restore. It is the only spare copy. The phone's own backup and Smart Switch do not copy LockBox, on purpose.")
-            SettingRow(Icons.Rounded.Key, "Nobody can reset your ${if (Vault.method == "PIN") "PIN" else "password"}", "There is no account and no email reset. If you forget it and have lost the recovery code you just wrote down, the contents are gone for good.")
-            SettingRow(Icons.Rounded.CloudOff, "Adding a file does not remove other copies", "LockBox removes the original when it can. Copies in Google Photos, OneDrive or the Gallery recycle bin stay there until you delete them yourself.")
+            SettingRow(Icons.Rounded.DeleteForever, tr(R.string.lb_uninstalling_lockbox_deletes_everything_in_it), tr(R.string.lb_so_does_clearing_its_storage_or), danger = true)
+            SettingRow(Icons.Rounded.Backup, tr(R.string.lb_make_a_backup_file_and_keep), tr(R.string.lb_settings_back_up_and_restore_it))
+            SettingRow(Icons.Rounded.Key, (if (Vault.method == "PIN") tr(R.string.lb_nobody_can_reset_your_pin) else tr(R.string.lb_nobody_can_reset_your_password)), tr(R.string.lb_there_is_no_account_and_no_alt))
+            SettingRow(Icons.Rounded.CloudOff, tr(R.string.lb_adding_a_file_does_not_remove), tr(R.string.lb_lockbox_removes_the_original_when_it))
         }
-        Text("You can read these again any time in Settings > Help and important notes.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
+        Text(tr(R.string.lb_you_can_read_these_again_any), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp)).clickable { ticked = !ticked }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = ticked, onCheckedChange = { ticked = it })
-            Text("I have read and understood these")
+            Text(tr(R.string.lb_i_have_read_and_understood_these))
         }
         Spacer(Modifier.height(8.dp))
-        Button(onClick = onDone, enabled = ticked, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(54.dp)) { Text("Open my LockBox") }
+        Button(onClick = onDone, enabled = ticked, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).heightIn(min = 54.dp, max = if (Language.translated) androidx.compose.ui.unit.Dp.Infinity else 54.dp)) { Text(tr(R.string.lb_open_my_lockbox)) }
     }
 }
 
 @Composable
 fun HelpScreen() {
     val isPin = Vault.method == "PIN"
-    val secret = if (isPin) "PIN" else "password"
-    Page("Help and important notes") { pad ->
+    Page(tr(R.string.lb_help_and_important_notes)) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
-            SectionTitle("What deletes your LockBox")
+            SectionTitle(tr(R.string.lb_what_deletes_your_lockbox))
             SectionCard {
-                SettingRow(Icons.Rounded.DeleteForever, "Uninstalling the app", "Everything in LockBox is stored inside the app. Uninstalling it deletes the lot, with no way back except a backup file.", danger = true)
-                SettingRow(Icons.Rounded.DeleteForever, "Clearing storage or data", "In the phone's Settings > Apps > LockBox > Storage, \"Clear data\" or \"Clear storage\" does the same as uninstalling. \"Clear cache\" is safe.", danger = true)
-                SettingRow(Icons.Rounded.DeleteForever, "Resetting or losing the phone", "A factory reset, a lost phone or a broken phone all take the vault with them.", danger = true)
-                SettingRow(Icons.Rounded.Info, "Updating is safe", "Installing a newer LockBox over the top keeps everything. Never uninstall first.")
+                SettingRow(Icons.Rounded.DeleteForever, tr(R.string.lb_uninstalling_the_app), tr(R.string.lb_everything_in_lockbox_is_stored_inside), danger = true)
+                SettingRow(Icons.Rounded.DeleteForever, tr(R.string.lb_clearing_storage_or_data), tr(R.string.lb_in_the_phone_s_settings_apps), danger = true)
+                SettingRow(Icons.Rounded.DeleteForever, tr(R.string.lb_resetting_or_losing_the_phone), tr(R.string.lb_a_factory_reset_a_lost_phone), danger = true)
+                SettingRow(Icons.Rounded.Info, tr(R.string.lb_updating_is_safe), tr(R.string.lb_installing_a_newer_lockbox_over_the))
             }
 
-            SectionTitle("Keeping a safe copy")
+            SectionTitle(tr(R.string.lb_keeping_a_safe_copy))
             SectionCard {
-                SettingRow(Icons.Rounded.Backup, "Make a backup file", "Settings > Back up and restore > Make a backup file. Choose a password for it, then choose where to save it. Keep it somewhere other than this phone: a computer, a memory stick or cloud storage.")
-                SettingRow(Icons.Rounded.Key, "Don't lose the backup password", "The backup is encrypted with the password you give it. If you forget that password, nobody can open the backup.")
-                SettingRow(Icons.Rounded.Update, "Make a new one when things change", "A backup holds what was in LockBox when it was made. Make a fresh one after adding anything you would not want to lose.")
-                SettingRow(Icons.Rounded.CloudOff, "The phone's own backup does not cover LockBox", "Google backup, Samsung Cloud and Smart Switch all leave LockBox out, so your files are never copied anywhere without you choosing it. To move to a new phone: make a backup file, install LockBox on the new phone, and choose \"Restore from a backup file\" on its first screen.")
+                SettingRow(Icons.Rounded.Backup, tr(R.string.lb_make_a_backup_file), tr(R.string.lb_settings_back_up_and_restore_make))
+                SettingRow(Icons.Rounded.Key, tr(R.string.lb_don_t_lose_the_backup_password), tr(R.string.lb_the_backup_is_encrypted_with_the))
+                SettingRow(Icons.Rounded.Update, tr(R.string.lb_make_a_new_one_when_things), tr(R.string.lb_a_backup_holds_what_was_in))
+                SettingRow(Icons.Rounded.CloudOff, tr(R.string.lb_the_phone_s_own_backup_does), tr(R.string.lb_google_backup_samsung_cloud_and_smart))
             }
 
-            SectionTitle("Getting in")
+            SectionTitle(tr(R.string.lb_getting_in))
             SectionCard {
-                if (isPin) SettingRow(Icons.Rounded.CheckCircle, "Tap the tick after your PIN", "A PIN can be 6 to 12 digits, so LockBox waits for you to tap the tick before it checks.")
-                SettingRow(Icons.Rounded.Fingerprint, "Fingerprint needs your $secret first after a restart", "After the phone has been switched off and on, enter your $secret once. Fingerprint works again after that. If you add or remove a fingerprint on the phone, fingerprint unlock switches itself off; turn it back on in Settings.")
-                SettingRow(Icons.Rounded.Timer, "Wrong tries make you wait", "After 3 wrong tries in a row there is a 30 second wait, then longer each time, up to 3 hours. Restarting the phone or changing its clock does not shorten a wait. The right $secret clears it.")
-                SettingRow(Icons.Rounded.Key, "Forgotten your $secret?", "On the lock screen tap \"Forgot ${if (isPin) "PIN" else "password"}?\" and type the 20-character recovery code you wrote down at setup. You are then asked to choose a new $secret. Without the $secret and without the code there is no way in, for you or anyone else.")
-                SettingRow(Icons.Rounded.Key, "Lost the recovery code?", "While you can still get in, go to Settings > New recovery code and write the new one down. The old one stops working.")
-                if (Prefs.wipeAfter > 0) SettingRow(Icons.Rounded.DeleteForever, "Delete after wrong tries is ON", "After ${Prefs.wipeAfter} wrong tries in a row everything is deleted. Change this in Settings > Wrong tries.", danger = true)
+                if (isPin) SettingRow(Icons.Rounded.CheckCircle, tr(R.string.lb_tap_the_tick_after_your_pin), tr(R.string.lb_a_pin_can_be_6_to))
+                SettingRow(Icons.Rounded.Fingerprint, (if (isPin) tr(R.string.lb_fingerprint_needs_your_pin_first_after) else tr(R.string.lb_fingerprint_needs_your_password_first_after)), (if (isPin) tr(R.string.lb_after_the_phone_has_been_switched) else tr(R.string.lb_after_the_phone_has_been_switched_alt)))
+                SettingRow(Icons.Rounded.Timer, tr(R.string.lb_wrong_tries_make_you_wait), (if (isPin) tr(R.string.lb_after_3_wrong_tries_in_a) else tr(R.string.lb_after_3_wrong_tries_in_a_alt)))
+                SettingRow(Icons.Rounded.Key, (if (isPin) tr(R.string.lb_forgotten_your_pin) else tr(R.string.lb_forgotten_your_password)), (if (isPin) tr(R.string.lb_on_the_lock_screen_tap_forgot) else tr(R.string.lb_on_the_lock_screen_tap_forgot_alt)))
+                SettingRow(Icons.Rounded.Key, tr(R.string.lb_lost_the_recovery_code), tr(R.string.lb_while_you_can_still_get_in))
+                if (Prefs.wipeAfter > 0) SettingRow(Icons.Rounded.DeleteForever, tr(R.string.lb_delete_after_wrong_tries_is_on), qty(R.plurals.lb_after_wrong_tries_in_a_row, Prefs.wipeAfter, Prefs.wipeAfter), danger = true)
             }
 
-            SectionTitle("Calculator disguise")
+            SectionTitle(tr(R.string.lb_calculator_disguise))
             SectionCard {
-                SettingRow(Icons.Rounded.Calculate, if (Prefs.disguise != 0) "The disguise is ON" else "The disguise is off", "When on, LockBox shows on the home screen as a calculator and opens as a real one.")
-                SettingRow(Icons.Rounded.LockOpen, "How to open LockBox from the calculator", disguiseHowTo().replaceFirstChar { it.uppercase() })
-                SettingRow(Icons.Rounded.Info, "What still shows the real name", "The phone's Settings > Apps list still says LockBox. The Share menu entry, quick panel tile and widget are hidden while the disguise is on.")
-                SettingRow(Icons.Rounded.Settings, "Turning it off", "Settings > Disguise > App icon and name > LockBox (standard icon).")
+                SettingRow(Icons.Rounded.Calculate, if (Prefs.disguise != 0) tr(R.string.lb_the_disguise_is_on) else tr(R.string.lb_the_disguise_is_off), tr(R.string.lb_when_on_lockbox_shows_on_the))
+                SettingRow(Icons.Rounded.LockOpen, tr(R.string.lb_how_to_open_lockbox_from_the), if (isPin) tr(R.string.lb_type_your_pin_on_the_calculator) else tr(R.string.lb_hold_for_three_seconds_the_lock))
+                SettingRow(Icons.Rounded.Info, tr(R.string.lb_what_still_shows_the_real_name), tr(R.string.lb_the_phone_s_settings_apps_list))
+                SettingRow(Icons.Rounded.Settings, tr(R.string.lb_turning_it_off), tr(R.string.lb_settings_disguise_app_icon_and_name))
             }
 
-            SectionTitle("Adding and taking out files")
+            SectionTitle(tr(R.string.lb_adding_and_taking_out_files))
             SectionCard {
-                SettingRow(Icons.Rounded.Add, "Adding", "Tap + or \"Add files\", or use Share from another app. Each file is encrypted, read back and checked before the original is touched.")
-                SettingRow(Icons.Rounded.CloudOff, "Other copies are not removed", "LockBox removes the original when the phone lets it and tells you when it could not. Copies in Google Photos, OneDrive or the Gallery recycle bin stay until you delete them yourself.")
-                SettingRow(Icons.Rounded.Delete, "Recycle bin", "Deleted files wait in LockBox's own recycle bin for 30 days, then they are removed for good.")
-                SettingRow(Icons.Rounded.FileDownload, "Saving a copy outside", "A copy saved outside LockBox is an ordinary, unprotected file. The file also stays in LockBox.")
-                SettingRow(Icons.Rounded.OpenInNew, "Opening in another app", "Off unless you allow it in Settings. The other app can read the file and may keep its own copy.")
+                SettingRow(Icons.Rounded.Add, tr(R.string.lb_adding), tr(R.string.lb_tap_or_add_files_or_use))
+                SettingRow(Icons.Rounded.CloudOff, tr(R.string.lb_other_copies_are_not_removed), tr(R.string.lb_lockbox_removes_the_original_when_the))
+                SettingRow(Icons.Rounded.Delete, tr(R.string.lb_recycle_bin), tr(R.string.lb_deleted_files_wait_in_lockbox_s))
+                SettingRow(Icons.Rounded.FileDownload, tr(R.string.lb_saving_a_copy_outside), tr(R.string.lb_a_copy_saved_outside_lockbox_is))
+                SettingRow(Icons.Rounded.OpenInNew, tr(R.string.lb_opening_in_another_app), tr(R.string.lb_off_unless_you_allow_it_in))
             }
 
-            SectionTitle("Locking")
+            SectionTitle(tr(R.string.lb_locking))
             SectionCard {
-                SettingRow(Icons.Rounded.Lock, "LockBox locks itself", "When the phone screen turns off, and after ${Prefs.autoLockSeconds} seconds without a touch. Change both in Settings > Locking. Notes save themselves as you type; a card is only saved when you tap the tick.")
-                SettingRow(Icons.Rounded.Shield, "What LockBox cannot do", "It cannot protect an open vault from spy software on a rooted phone, from someone watching you type, or from a short PIN that is easy to guess. No app can honestly promise to be unhackable.")
+                SettingRow(Icons.Rounded.Lock, tr(R.string.lb_lockbox_locks_itself), qty(R.plurals.lb_when_the_phone_screen_turns_off, Prefs.autoLockSeconds, Prefs.autoLockSeconds))
+                SettingRow(Icons.Rounded.Shield, tr(R.string.lb_what_lockbox_cannot_do), tr(R.string.lb_it_cannot_protect_an_open_vault))
             }
         }
     }

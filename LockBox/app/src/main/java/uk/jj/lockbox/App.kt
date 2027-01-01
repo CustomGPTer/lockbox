@@ -35,11 +35,16 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.sqrt
 
 class App : Application() {
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Language.refresh()
+    }
     override fun onCreate() {
         super.onCreate()
         Vault.binderFactory = { KeystoreBinder(this) }
         Vault.bioKeyRemover = { Bio.removeKey() }
         Vault.init(this)
+        Language.init(this)
         LockManager.init(this)
     }
 }
@@ -186,7 +191,7 @@ object Clip {
 
 /** Switches the home-screen icon between LockBox and the calculator names. */
 object Disguise {
-    val NAMES = listOf("LockBox", "Calculator", "Calc", "Calculator+")
+    val NAMES get() = listOf("LockBox", tr(R.string.calc_a), tr(R.string.calc_b), tr(R.string.calc_c))
     private val ALIASES = listOf(".LauncherDefault", ".LauncherCalcA", ".LauncherCalcB", ".LauncherCalcC")
     val on: Boolean get() = Prefs.disguise != 0
 
@@ -211,7 +216,7 @@ object Disguise {
 }
 
 fun lockStateLabel(s: LockState) = when (s) {
-    LockState.UNLOCKED -> "Unlocked"
-    LockState.LOCKED -> "Locked"
-    LockState.NO_VAULT -> "Not set up"
+    LockState.UNLOCKED -> tr(R.string.lb_unlocked)
+    LockState.LOCKED -> tr(R.string.locked)
+    LockState.NO_VAULT -> tr(R.string.lb_not_set_up)
 }

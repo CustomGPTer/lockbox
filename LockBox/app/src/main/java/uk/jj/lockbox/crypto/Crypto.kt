@@ -186,7 +186,7 @@ object RecoveryCode {
 
     fun normalise(input: String): CharArray {
         val sb = StringBuilder()
-        for (ch in input.uppercase()) {
+        for (ch in input.uppercase(java.util.Locale.ROOT)) {
             val c = when (ch) {
                 'O' -> '0'
                 'I', 'L' -> '1'

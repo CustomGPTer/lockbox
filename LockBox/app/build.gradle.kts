@@ -25,8 +25,8 @@ android {
         applicationId = "uk.jj.lockbox"
         minSdk = 29
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.0.3"
+        versionCode = 6
+        versionName = "1.0.4"
         buildConfigField("String", "UPDATE_URL", "\"https://torusapps.com/lockbox/\"")
         buildConfigField("String", "CERT_SHA256", "\"${signingProps.getProperty("certSha256", "B2:E9:91:55:0E:AC:0A:99:06:4F:33:43:F2:88:59:36:B1:0B:F8:87:7A:B1:75:23:96:74:A2:BE:EC:95:24:5D")}\"")
     }
@@ -35,6 +35,10 @@ android {
     val hasSigning = signingProps.containsKey("storeFile")
     signingConfigs {
         if (hasSigning) create("release") {
+            enableV1Signing = false
+            enableV2Signing = true
+            enableV3Signing = false
+            enableV4Signing = false
             storeFile = rootProject.file(signingProps.getProperty("storeFile"))
             storePassword = signingProps.getProperty("storePassword")
             keyAlias = signingProps.getProperty("keyAlias")

@@ -3,6 +3,9 @@
 // Forks must keep the torusapps.com credit. See NOTICE.
 package uk.jj.lockbox.ui
 
+import uk.jj.lockbox.*
+import uk.jj.lockbox.R
+
 import android.Manifest
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -63,13 +66,12 @@ import java.util.Date
 import java.util.Locale
 
 fun disguiseHowTo(): String =
-    if (Vault.method == "PIN") "type your PIN on the calculator and press =. Or hold = for three seconds to see the normal lock screen."
-    else "hold = for three seconds. The lock screen appears; enter your password or use your fingerprint."
+    if (Vault.method == "PIN") tr(R.string.lb_type_your_pin_on_the_calculator_alt)
+    else tr(R.string.lb_hold_for_three_seconds_the_lock_alt)
 
 private fun secondsLabel(s: Int) = when {
-    s < 60 -> "$s seconds"
-    s == 60 -> "1 minute"
-    else -> "${s / 60} minutes"
+    s < 60 -> qty(R.plurals.lb_seconds, s, s)
+    else -> qty(R.plurals.lb_minutes, s / 60, s / 60)
 }
 
 @Composable
@@ -85,107 +87,117 @@ fun SettingsScreen(activity: FragmentActivity) {
     val bioAvailable = remember { Bio.available(ctx) }
     val cameraPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         Prefs.intruderPhoto = ok
-        if (!ok) info = "Without the camera permission LockBox can't take the photo. Wrong tries are still logged with the time."
+        if (!ok) info = tr(R.string.lb_without_the_camera_permission_lockbox_can)
         changed()
     }
 
-    Page("Settings") { pad ->
+    Page(tr(R.string.lb_settings)) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             key(tick) {
                 SectionCard {
-                    SettingRow(Icons.Rounded.Info, "Help and important notes", "How to get back in, what deletes the vault, and how to keep a safe copy", onClick = { AppState.push(Screen.Help) })
+                    SettingRow(Icons.Rounded.Info, tr(R.string.lb_help_and_important_notes), tr(R.string.lb_how_to_get_back_in_what), onClick = { AppState.push(Screen.Help) })
                 }
-                SectionTitle("Unlocking")
+                SectionTitle(tr(R.string.lb_unlocking))
                 SectionCard {
-                    SettingRow(Icons.Rounded.Password, "PIN or password", "Now: ${if (Vault.method == "PIN") "PIN" else "password"}${if (Vault.hasBio) " + fingerprint" else ""}", onClick = { AppState.push(Screen.ChangeSecret) })
-                    if (bioAvailable || Vault.hasBio) SwitchRow(Icons.Rounded.Fingerprint, "Fingerprint unlock", "Your PIN or password is still asked for after the phone restarts", Vault.hasBio) { on ->
+                    SettingRow(Icons.Rounded.Password, tr(R.string.lb_pin_or_password), if (Vault.method == "PIN") (if (Vault.hasBio) tr(R.string.lb_now_pin_fingerprint) else tr(R.string.lb_now_pin)) else (if (Vault.hasBio) tr(R.string.lb_now_password_fingerprint) else tr(R.string.lb_now_password)), onClick = { AppState.push(Screen.ChangeSecret) })
+                    if (bioAvailable || Vault.hasBio) SwitchRow(Icons.Rounded.Fingerprint, tr(R.string.lb_fingerprint_unlock), tr(R.string.lb_your_pin_or_password_is_still), Vault.hasBio) { on ->
                         if (on) enrolBio(activity) { msg -> if (msg != null) info = msg; changed() } else { Vault.disableBio(); changed() }
                     }
-                    SettingRow(Icons.Rounded.Key, "New recovery code", "Replaces the old one, which stops working", onClick = { dialog = "recovery" })
+                    SettingRow(Icons.Rounded.Key, tr(R.string.lb_new_recovery_code), tr(R.string.lb_replaces_the_old_one_which_stops), onClick = { dialog = "recovery" })
                 }
 
-                SectionTitle("Locking")
+                SectionTitle(tr(R.string.lb_locking))
                 SectionCard {
-                    SwitchRow(Icons.Rounded.ScreenLockPortrait, "Lock when the phone screen turns off", null, Prefs.lockOnScreenOff) { Prefs.lockOnScreenOff = it; changed() }
-                    SettingRow(Icons.Rounded.Timer, "Lock after no touches for", secondsLabel(Prefs.autoLockSeconds), onClick = { dialog = "autolock" })
-                    SwitchRow(Icons.Rounded.ScreenRotation, "Lock when placed face down", null, Prefs.faceDownLock) { Prefs.faceDownLock = it; LockManager.settingsChanged(); changed() }
-                    SwitchRow(Icons.Rounded.Vibration, "Lock when shaken", null, Prefs.shakeLock) { Prefs.shakeLock = it; LockManager.settingsChanged(); changed() }
-                    SettingRow(Icons.Rounded.Widgets, "Quick lock", "Add the LockBox tile to the quick panel, or the Lock widget to a home screen, to lock with one tap", onClick = { info = "Quick panel: swipe down twice from the top of the screen, tap the pencil or Edit, and drag the LockBox tile in.\n\nWidget: hold a blank part of a home screen, tap Widgets, find LockBox and drag the Lock button out.\n\nBoth are hidden while the calculator disguise is on, because they show the LockBox name." })
+                    SwitchRow(Icons.Rounded.ScreenLockPortrait, tr(R.string.lb_lock_when_the_phone_screen_turns), null, Prefs.lockOnScreenOff) { Prefs.lockOnScreenOff = it; changed() }
+                    SettingRow(Icons.Rounded.Timer, tr(R.string.lb_lock_after_no_touches_for), secondsLabel(Prefs.autoLockSeconds), onClick = { dialog = "autolock" })
+                    SwitchRow(Icons.Rounded.ScreenRotation, tr(R.string.lb_lock_when_placed_face_down), null, Prefs.faceDownLock) { Prefs.faceDownLock = it; LockManager.settingsChanged(); changed() }
+                    SwitchRow(Icons.Rounded.Vibration, tr(R.string.lb_lock_when_shaken), null, Prefs.shakeLock) { Prefs.shakeLock = it; LockManager.settingsChanged(); changed() }
+                    SettingRow(Icons.Rounded.Widgets, tr(R.string.lb_quick_lock), tr(R.string.lb_add_the_lockbox_tile_to_the), onClick = { info = tr(R.string.lb_quick_panel_swipe_down_twice_from) })
                 }
 
-                SectionTitle("Wrong tries")
+                SectionTitle(tr(R.string.lb_wrong_tries_alt))
                 SectionCard {
-                    SwitchRow(Icons.Rounded.CameraFront, "Photo on a wrong try", "Takes a front-camera photo when the wrong PIN or password is entered", Prefs.intruderPhoto) { on ->
+                    SwitchRow(Icons.Rounded.CameraFront, tr(R.string.lb_photo_on_a_wrong_try), tr(R.string.lb_takes_a_front_camera_photo_when), Prefs.intruderPhoto) { on ->
                         if (on && !IntruderCam.allowed(activity)) cameraPerm.launch(Manifest.permission.CAMERA) else { Prefs.intruderPhoto = on; changed() }
                     }
-                    SettingRow(Icons.Rounded.DeleteForever, "Delete everything after wrong tries", if (Prefs.wipeAfter == 0) "Off" else "After ${Prefs.wipeAfter} wrong tries in a row", onClick = { dialog = "wipe" }, danger = Prefs.wipeAfter != 0)
-                    SettingRow(Icons.Rounded.PrivacyTip, "Break-in log", "${Vault.intruderCount()} recorded", onClick = { AppState.push(Screen.Intruders) })
+                    SettingRow(Icons.Rounded.DeleteForever, tr(R.string.lb_delete_everything_after_wrong_tries), if (Prefs.wipeAfter == 0) tr(R.string.lb_off) else qty(R.plurals.lb_after_wrong_tries_in_a_row_alt, Prefs.wipeAfter, Prefs.wipeAfter), onClick = { dialog = "wipe" }, danger = Prefs.wipeAfter != 0)
+                    SettingRow(Icons.Rounded.PrivacyTip, tr(R.string.lb_break_in_log), qty(R.plurals.lb_recorded, Vault.intruderCount(), Vault.intruderCount()), onClick = { AppState.push(Screen.Intruders) })
                     Text(
-                        "After 3 wrong tries in a row there is a wait before the next one: 30 seconds, then longer each time, up to 3 hours.",
+                        tr(R.string.lb_after_3_wrong_tries_in_a_alt_alt),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
                     )
                 }
 
-                SectionTitle("Disguise")
+                SectionTitle(tr(R.string.lb_disguise))
                 SectionCard {
-                    SettingRow(Icons.Rounded.Calculate, "App icon and name", if (Prefs.disguise == 0) "LockBox (standard icon)" else "Shown as \"${Disguise.NAMES[Prefs.disguise]}\", a working calculator", onClick = { dialog = "disguise" })
+                    SettingRow(Icons.Rounded.Calculate, tr(R.string.lb_app_icon_and_name), if (Prefs.disguise == 0) tr(R.string.lb_lockbox_standard_icon) else tr(R.string.lb_shown_as_a_working_calculator, Disguise.NAMES[Prefs.disguise]), onClick = { dialog = "disguise" })
                     if (Prefs.disguise != 0) Text(
-                        "To open LockBox from the calculator: " + disguiseHowTo(),
+                        if (Vault.method == "PIN") tr(R.string.lb_to_open_lockbox_from_the_calculator) else tr(R.string.lb_to_open_lockbox_from_the_calculator_alt),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
                     )
                 }
 
-                SectionTitle("Files")
+                SectionTitle(tr(R.string.lb_files))
                 SectionCard {
-                    SwitchRow(Icons.Rounded.AutoDelete, "Remove originals after adding", "You are still asked each time", Prefs.removeOriginals) { Prefs.removeOriginals = it; changed() }
-                    SwitchRow(Icons.Rounded.OpenInNew, "Allow opening in other apps", "Off is safest. When on, you are warned every time", Prefs.allowOpenWith) { on ->
+                    SwitchRow(Icons.Rounded.AutoDelete, tr(R.string.lb_remove_originals_after_adding), tr(R.string.lb_you_are_still_asked_each_time), Prefs.removeOriginals) { Prefs.removeOriginals = it; changed() }
+                    SwitchRow(Icons.Rounded.OpenInNew, tr(R.string.lb_allow_opening_in_other_apps), tr(R.string.lb_off_is_safest_when_on_you), Prefs.allowOpenWith) { on ->
                         if (on) dialog = "openwith" else { Prefs.allowOpenWith = false; changed() }
                     }
-                    SettingRow(Icons.Rounded.ContentPaste, "Clear copied text after", secondsLabel(Prefs.clipboardSeconds), onClick = { dialog = "clip" })
+                    SettingRow(Icons.Rounded.ContentPaste, tr(R.string.lb_clear_copied_text_after), secondsLabel(Prefs.clipboardSeconds), onClick = { dialog = "clip" })
                 }
 
-                SectionTitle("Safety")
+                SectionTitle(tr(R.string.lb_safety))
                 SectionCard {
-                    SettingRow(Icons.Rounded.Backup, "Back up and restore", "One encrypted file you keep wherever you like", onClick = { AppState.push(Screen.BackupScreen) })
-                    SettingRow(Icons.Rounded.HealthAndSafety, "Check all files", "Proves every stored file can still be opened", onClick = { AppState.push(Screen.Health) })
-                    SettingRow(Icons.Rounded.Security, "Security check", "Looks at the phone and this copy of LockBox", onClick = { AppState.push(Screen.Checks) })
+                    SettingRow(Icons.Rounded.Backup, tr(R.string.lb_back_up_and_restore), tr(R.string.lb_one_encrypted_file_you_keep_wherever), onClick = { AppState.push(Screen.BackupScreen) })
+                    SettingRow(Icons.Rounded.HealthAndSafety, tr(R.string.lb_check_all_files), tr(R.string.lb_proves_every_stored_file_can_still), onClick = { AppState.push(Screen.Health) })
+                    SettingRow(Icons.Rounded.Security, tr(R.string.lb_security_check), tr(R.string.lb_looks_at_the_phone_and_this), onClick = { AppState.push(Screen.Checks) })
                 }
 
-                SectionTitle("Look")
+                SectionTitle(tr(R.string.lb_look))
                 SectionCard {
-                    SettingRow(Icons.Rounded.Palette, "Theme", listOf("Dark", "Light", "Same as phone")[Prefs.theme.coerceIn(0, 2)], onClick = { dialog = "theme" })
+                    SettingRow(Icons.Rounded.Palette, tr(R.string.lb_theme), listOf(tr(R.string.lb_dark), tr(R.string.lb_light), tr(R.string.lb_same_as_phone))[Prefs.theme.coerceIn(0, 2)], onClick = { dialog = "theme" })
                 }
 
-                SectionTitle("About")
+                SectionTitle(tr(R.string.lb_about))
                 SectionCard {
-                    SettingRow(Icons.Rounded.Update, "Check for updates", "Version ${BuildConfig.VERSION_NAME}", onClick = { AppState.push(Screen.About) })
-                    SettingRow(Icons.Rounded.DeleteForever, "Delete this LockBox", "Destroys the keys and everything stored", danger = true, onClick = { dialog = "delete" })
+                    SettingRow(Icons.Rounded.Update, tr(R.string.lb_check_for_updates), tr(R.string.lb_version, BuildConfig.VERSION_NAME), onClick = { AppState.push(Screen.About) })
+                    SettingRow(Icons.Rounded.DeleteForever, tr(R.string.lb_delete_this_lockbox), tr(R.string.lb_destroys_the_keys_and_everything_stored), danger = true, onClick = { dialog = "delete" })
+                }
+                SectionCard {
+                    SettingRow(Icons.Rounded.Language, tr(R.string.language),
+                        Language.options().first { it.first == Language.choice }.second,
+                        onClick = { dialog = "language" })
                 }
             }
         }
     }
 
     when (dialog) {
-        "autolock" -> ChoiceDialog("Lock after no touches for", listOf(15, 30, 60, 120, 300, 600, 1800).map { it to secondsLabel(it) }, Prefs.autoLockSeconds, { dialog = null }) { Prefs.autoLockSeconds = it; dialog = null; changed() }
-        "clip" -> ChoiceDialog("Clear copied text after", listOf(15, 30, 60, 120).map { it to secondsLabel(it) }, Prefs.clipboardSeconds, { dialog = null }) { Prefs.clipboardSeconds = it; dialog = null; changed() }
-        "theme" -> ChoiceDialog("Theme", listOf(0 to "Dark", 1 to "Light", 2 to "Same as phone"), Prefs.theme, { dialog = null }) { Prefs.theme = it; AppState.theme = it; dialog = null; changed() }
+        "language" -> ChoiceDialog(tr(R.string.language), Language.options(), Language.choice, { dialog = null }, scroll = true) {
+            dialog = null
+            Language.select(it)
+            changed()
+        }
+        "autolock" -> ChoiceDialog(tr(R.string.lb_lock_after_no_touches_for), listOf(15, 30, 60, 120, 300, 600, 1800).map { it to secondsLabel(it) }, Prefs.autoLockSeconds, { dialog = null }) { Prefs.autoLockSeconds = it; dialog = null; changed() }
+        "clip" -> ChoiceDialog(tr(R.string.lb_clear_copied_text_after), listOf(15, 30, 60, 120).map { it to secondsLabel(it) }, Prefs.clipboardSeconds, { dialog = null }) { Prefs.clipboardSeconds = it; dialog = null; changed() }
+        "theme" -> ChoiceDialog(tr(R.string.lb_theme), listOf(0 to tr(R.string.lb_dark), 1 to tr(R.string.lb_light), 2 to tr(R.string.lb_same_as_phone)), Prefs.theme, { dialog = null }) { Prefs.theme = it; AppState.theme = it; dialog = null; changed() }
         "wipe" -> ChoiceDialog(
-            "Delete everything after", listOf(0 to "Off", 5 to "5 wrong tries", 10 to "10 wrong tries", 15 to "15 wrong tries", 20 to "20 wrong tries"), Prefs.wipeAfter, { dialog = null },
+            tr(R.string.lb_delete_everything_after), listOf(0 to tr(R.string.lb_off)) + listOf(5, 10, 15, 20).map { it to qty(R.plurals.lb_wrong_tries, it, it) }, Prefs.wipeAfter, { dialog = null },
         ) { if (it == 0) { Prefs.wipeAfter = 0; dialog = null; changed() } else { pendingPick = it; dialog = "wipeconfirm" } }
         "wipeconfirm" -> {
             val n = pendingPick
             ConfirmDialog(
-                "Turn on delete after $n wrong tries?",
-                "Anyone who picks up the phone, including a child, can wipe the whole vault by typing the wrong PIN or password $n times. Nothing can bring it back except a backup file. Make a backup first.",
-                "Turn on", danger = true, onDismiss = { dialog = null },
+                qty(R.plurals.lb_turn_on_delete_after_wrong_tries, n, n),
+                tr(R.string.lb_anyone_who_picks_up_the_phone, n),
+                tr(R.string.lb_turn_on), danger = true, onDismiss = { dialog = null },
             ) { Prefs.wipeAfter = n; dialog = null; changed() }
         }
         "openwith" -> ConfirmDialog(
-            "Allow opening in other apps?",
-            "When you open a file in another app, that app can read it and may keep its own copy outside LockBox. Photos, videos, music, PDFs and text open inside LockBox without this. You will be warned each time.",
-            "Allow", onDismiss = { dialog = null },
+            tr(R.string.lb_allow_opening_in_other_apps_alt),
+            tr(R.string.lb_when_you_open_a_file_in),
+            tr(R.string.lb_allow), onDismiss = { dialog = null },
         ) { Prefs.allowOpenWith = true; dialog = null; changed() }
-        "disguise" -> ChoiceDialog("App icon and name", Disguise.NAMES.mapIndexed { i, n -> i to if (i == 0) "LockBox (standard icon)" else "$n (calculator icon)" }, Prefs.disguise, { dialog = null }) { pick ->
+        "disguise" -> ChoiceDialog(tr(R.string.lb_app_icon_and_name), Disguise.NAMES.mapIndexed { i, n -> i to if (i == 0) tr(R.string.lb_lockbox_standard_icon) else tr(R.string.lb_calculator_icon, n) }, Prefs.disguise, { dialog = null }) { pick ->
             dialog = null
             if (pick == 0) { Disguise.apply(ctx, 0); changed() } else { pendingPick = pick; dialog = "disguiseconfirm" }
         }
@@ -194,37 +206,37 @@ fun SettingsScreen(activity: FragmentActivity) {
             var understood by remember { mutableStateOf(false) }
             AlertDialog(
                 onDismissRequest = { dialog = null },
-                title = { Text("Show LockBox as \"${Disguise.NAMES[pick]}\"?") },
+                title = { Text(tr(R.string.lb_show_lockbox_as, Disguise.NAMES[pick])) },
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
-                        Text("The icon changes to a calculator and the app opens as a real, working calculator. Nothing on it says LockBox.")
+                        Text(tr(R.string.lb_the_icon_changes_to_a_calculator))
                         Spacer(Modifier.height(10.dp))
-                        Text("How to get back in", fontWeight = FontWeight.SemiBold)
+                        Text(tr(R.string.lb_how_to_get_back_in), fontWeight = FontWeight.SemiBold)
                         Text(disguiseHowTo())
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            "The home screen can take a few seconds to show the new icon. The Share menu entry, quick panel tile and widget are hidden while the disguise is on. The name LockBox still shows in the phone's Settings > Apps list. This reminder stays in Settings > Disguise and in Help.",
+                            tr(R.string.lb_the_home_screen_can_take_a),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { understood = !understood }.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = understood, onCheckedChange = { understood = it })
-                            Text("I know how to get back in")
+                            Text(tr(R.string.lb_i_know_how_to_get_back))
                         }
                     }
                 },
-                confirmButton = { TextButton(enabled = understood, onClick = { Disguise.apply(ctx, pick); dialog = null; changed() }) { Text("Turn on") } },
-                dismissButton = { TextButton(onClick = { dialog = null }) { Text("Cancel") } },
+                confirmButton = { TextButton(enabled = understood, onClick = { Disguise.apply(ctx, pick); dialog = null; changed() }) { Text(tr(R.string.lb_turn_on)) } },
+                dismissButton = { TextButton(onClick = { dialog = null }) { Text(tr(R.string.lb_cancel)) } },
             )
         }
-        "recovery" -> ConfirmDialog("Make a new recovery code?", "The old code stops working straight away. You will be shown the new one once; write it down.", "Make new code", onDismiss = { dialog = null }) {
+        "recovery" -> ConfirmDialog(tr(R.string.lb_make_a_new_recovery_code), tr(R.string.lb_the_old_code_stops_working_straight), tr(R.string.lb_make_new_code), onDismiss = { dialog = null }) {
             dialog = null
-            busy = "Making a new code…"
+            busy = tr(R.string.lb_making_a_new_code)
             scope.launch {
                 try {
                     val code = withContext(Dispatchers.Default) { Vault.newRecoveryCode() }
                     AppState.recoveryCode = code
                 } catch (e: Throwable) {
-                    info = "A new code could not be made: ${e.message}"
+                    info = tr(R.string.lb_a_new_code_could_not_be, e.message)
                 }
                 busy = null
             }
@@ -232,10 +244,10 @@ fun SettingsScreen(activity: FragmentActivity) {
         "delete" -> {
             var typed by remember { mutableStateOf("") }
             AlertDialog(
-                onDismissRequest = { dialog = null }, title = { Text("Delete this LockBox?") },
+                onDismissRequest = { dialog = null }, title = { Text(tr(R.string.lb_delete_this_lockbox_alt)) },
                 text = {
-                    Column {
-                        Text("Every file, note and card in it is destroyed. This cannot be undone and there is no way to get them back without a backup file.\n\nType DELETE to confirm.")
+                    Column(Modifier.translationScroll()) {
+                        Text(tr(R.string.lb_every_file_note_and_card_in))
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(value = typed, onValueChange = { typed = it }, singleLine = true)
                     }
@@ -245,14 +257,14 @@ fun SettingsScreen(activity: FragmentActivity) {
                         dialog = null
                         Vault.wipe()
                         Disguise.apply(ctx, 0)
-                    }) { Text("Delete everything", color = MaterialTheme.colorScheme.error) }
+                    }) { Text(tr(R.string.lb_delete_everything), color = MaterialTheme.colorScheme.error) }
                 },
-                dismissButton = { TextButton(onClick = { dialog = null }) { Text("Cancel") } },
+                dismissButton = { TextButton(onClick = { dialog = null }) { Text(tr(R.string.lb_cancel)) } },
             )
         }
     }
     busy?.let { BusyDialog(it) }
-    info?.let { InfoDialog("LockBox", it) { info = null } }
+    info?.let { InfoDialog(tr(R.string.app_name), it) { info = null } }
 }
 
 @Composable
@@ -263,14 +275,14 @@ fun ChangeSecretScreen() {
     var error by remember { mutableStateOf<String?>(null) }
     val m = method
     if (m == null) {
-        Page("PIN or password") { pad ->
+        Page(tr(R.string.lb_pin_or_password)) { pad ->
             Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState())) {
-                Text("Choose what to unlock with from now on.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+                Text(tr(R.string.lb_choose_what_to_unlock_with_from), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
                 SectionCard {
-                    SettingRow(Icons.Rounded.Password, "Password", "Strongest. A long password protects the files even if the phone is taken apart. Pair it with fingerprint for day-to-day speed.", onClick = { method = "PASSWORD" })
-                    SettingRow(Icons.Rounded.Pin, "PIN", "Quicker to type, but short. It relies on the phone's security chip to stop guessing. 6 to 12 digits.", onClick = { method = "PIN" })
+                    SettingRow(Icons.Rounded.Password, tr(R.string.lb_password), tr(R.string.lb_strongest_a_long_password_protects_the), onClick = { method = "PASSWORD" })
+                    SettingRow(Icons.Rounded.Pin, "PIN", tr(R.string.lb_quicker_to_type_but_short_it), onClick = { method = "PIN" })
                 }
-                Text("Fingerprint unlock is switched on and off in Settings and carries on working after a change here.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp))
+                Text(tr(R.string.lb_fingerprint_unlock_is_switched_on_and), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp))
             }
         }
     } else {
@@ -281,16 +293,16 @@ fun ChangeSecretScreen() {
                     withContext(Dispatchers.Default) { Vault.changeSecret(m, secret) }
                     secret.fill('0')
                     AppState.pop()
-                    AppState.notice = "Your ${if (m == "PIN") "PIN" else "password"} has been changed."
+                    AppState.notice = (if (m == "PIN") tr(R.string.lb_your_pin_has_been_changed) else tr(R.string.lb_your_password_has_been_changed))
                 } catch (e: Throwable) {
-                    error = "It could not be changed: ${e.message}"
+                    error = tr(R.string.lb_it_could_not_be_changed, e.message)
                 }
                 busy = false
             }
         }
     }
-    if (busy) BusyDialog("Saving…")
-    error?.let { InfoDialog("LockBox", it) { error = null } }
+    if (busy) BusyDialog(tr(R.string.lb_saving))
+    error?.let { InfoDialog(tr(R.string.app_name), it) { error = null } }
 }
 
 @Composable
@@ -310,59 +322,59 @@ fun BackupScreen(activity: FragmentActivity, store: VaultStore) {
         val password = pw.toCharArray()
         pw = ""
         if (uri == null) return@rememberLauncherForActivityResult
-        busy = "Writing the backup…"
+        busy = tr(R.string.lb_writing_the_backup)
         progress = 0f
         LockManager.hold()
         keepScreenOn(activity, true)
         scope.launch {
             val err = withContext(Dispatchers.IO) {
                 try {
-                    (ctx.contentResolver.openOutputStream(uri) ?: throw java.io.IOException("Could not write there")).use { out ->
+                    (ctx.contentResolver.openOutputStream(uri) ?: throw java.io.IOException(tr(R.string.lb_could_not_write_there))).use { out ->
                         Vault.backupTo(out, password) { done, total -> progress = done.toFloat() / total }
                     }
                     store.update { it.copy(lastBackup = System.currentTimeMillis()) }
                     null
                 } catch (e: Throwable) {
                     try { DocumentsContract.deleteDocument(ctx.contentResolver, uri) } catch (_: Exception) {}
-                    e.message ?: "The backup could not be written"
+                    e.message ?: tr(R.string.lb_the_backup_could_not_be_written)
                 }
             }
             password.fill('0')
             LockManager.release()
             keepScreenOn(activity, false)
             busy = null
-            info = if (err == null) "Backup written. Keep the file somewhere other than this phone, and don't forget its password." else "The backup failed: $err"
+            info = if (err == null) tr(R.string.lb_backup_written_keep_the_file_somewhere) else tr(R.string.lb_the_backup_failed, err)
         }
     }
 
-    Page("Back up and restore") { pad ->
+    Page(tr(R.string.lb_back_up_and_restore)) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             SectionCard {
                 Column(Modifier.padding(18.dp)) {
-                    Text("Is backing up safe?", fontWeight = FontWeight.SemiBold)
+                    Text(tr(R.string.lb_is_backing_up_safe), fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Yes. The backup is one file that is encrypted on this phone, with a password you choose, before it goes anywhere. Whoever stores it (Google Drive, a computer, a memory stick) sees only scrambled data.\n\nIt is exactly as strong as that password, so make it long. If you forget it, the backup cannot be opened by anyone.",
+                        tr(R.string.lb_yes_the_backup_is_one_file),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
             SectionCard {
-                SettingRow(Icons.Rounded.Backup, "Make a backup file", "About ${humanSize(used)} · last backup: ${idx.lastBackup?.let { fmtDate(it) } ?: "never"}", onClick = { askPw = true })
+                SettingRow(Icons.Rounded.Backup, tr(R.string.lb_make_a_backup_file), idx.lastBackup?.let { tr(R.string.lb_about_last_backup, humanSize(used), fmtDate(it)) } ?: tr(R.string.lb_about_last_backup_never, humanSize(used)), onClick = { askPw = true })
             }
-            SectionTitle("Restoring")
+            SectionTitle(tr(R.string.lb_restoring_alt))
             SectionCard {
                 Column(Modifier.padding(18.dp)) {
                     Text(
-                        "A backup is restored when LockBox is first set up: on the first screen choose \"Restore from a backup file\", pick the file and type its password. That works on this phone or a new one.\n\nTo restore onto a phone that already has a LockBox, delete that LockBox first (Settings > Delete this LockBox).",
+                        tr(R.string.lb_a_backup_is_restored_when_lockbox),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            SectionTitle("Worth knowing")
+            SectionTitle(tr(R.string.lb_worth_knowing))
             SectionCard {
-                SettingRow(Icons.Rounded.Warning, "Uninstalling deletes the vault", "Everything in LockBox is stored inside the app. If the app is uninstalled, or the phone is reset or lost, a backup file is the only copy.")
-                SettingRow(Icons.Rounded.CloudOff, "Not in the phone's own backup", "LockBox is left out of Google's and Samsung's automatic backups and phone-to-phone transfers on purpose. Use the backup file to move phones.")
+                SettingRow(Icons.Rounded.Warning, tr(R.string.lb_uninstalling_deletes_the_vault), tr(R.string.lb_everything_in_lockbox_is_stored_inside_alt))
+                SettingRow(Icons.Rounded.CloudOff, tr(R.string.lb_not_in_the_phone_s_own), tr(R.string.lb_lockbox_is_left_out_of_google))
             }
         }
     }
@@ -372,15 +384,15 @@ fun BackupScreen(activity: FragmentActivity, store: VaultStore) {
         var b by remember { mutableStateOf("") }
         val (score, label) = passwordStrength(a)
         AlertDialog(
-            onDismissRequest = { askPw = false }, title = { Text("Backup password") },
+            onDismissRequest = { askPw = false }, title = { Text(tr(R.string.lb_backup_password)) },
             text = {
-                Column {
-                    Text("Choose a password for this backup file. At least 10 characters. It can be different from your LockBox password. Write it down: if you forget it, nobody can open the backup.")
+                Column(Modifier.translationScroll()) {
+                    Text(tr(R.string.lb_choose_a_password_for_this_backup))
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(value = a, onValueChange = { a = it; LockManager.touch() }, label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
-                    if (a.isNotEmpty()) Text(if (a.length < 10) "Too short" else label, style = MaterialTheme.typography.bodySmall, color = if (a.length < 10 || score < 2) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary)
+                    OutlinedTextField(value = a, onValueChange = { a = it; LockManager.touch() }, label = { Text(tr(R.string.lb_password)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
+                    if (a.isNotEmpty()) Text(if (a.length < 10) tr(R.string.lb_too_short) else label, style = MaterialTheme.typography.bodySmall, color = if (a.length < 10 || score < 2) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary)
                     Spacer(Modifier.height(6.dp))
-                    OutlinedTextField(value = b, onValueChange = { b = it; LockManager.touch() }, label = { Text("Password again") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
+                    OutlinedTextField(value = b, onValueChange = { b = it; LockManager.touch() }, label = { Text(tr(R.string.lb_password_again)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
                 }
             },
             confirmButton = {
@@ -389,13 +401,13 @@ fun BackupScreen(activity: FragmentActivity, store: VaultStore) {
                     askPw = false
                     LockManager.suspendForPicker()
                     create.launch("LockBox-backup-${SimpleDateFormat("yyyy-MM-dd", Locale.UK).format(Date())}.lbx")
-                }) { Text("Choose where to save") }
+                }) { Text(tr(R.string.lb_choose_where_to_save)) }
             },
-            dismissButton = { TextButton(onClick = { askPw = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { askPw = false }) { Text(tr(R.string.lb_cancel)) } },
         )
     }
     busy?.let { BusyDialog(it, progress) }
-    info?.let { InfoDialog("Backup", it) { info = null } }
+    info?.let { InfoDialog(tr(R.string.lb_backup), it) { info = null } }
 }
 
 @Composable
@@ -406,29 +418,29 @@ fun IntrudersScreen() {
         value = withContext(Dispatchers.IO) { Vault.readIntruders() }
         Prefs.seenIntruderCount = Vault.intruderCount()
     }
-    Page("Break-in log", actions = {
-        if (!entries.isNullOrEmpty()) IconButton(onClick = { confirm = true }) { Icon(Icons.Rounded.Delete, "Clear log") }
+    Page(tr(R.string.lb_break_in_log), actions = {
+        if (!entries.isNullOrEmpty()) IconButton(onClick = { confirm = true }) { Icon(Icons.Rounded.Delete, tr(R.string.lb_clear_log)) }
     }) { pad ->
         val list = entries
         when {
             list == null -> Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            list.isEmpty() -> Column(Modifier.fillMaxSize().padding(pad).padding(40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            list.isEmpty() -> Column(Modifier.fillMaxSize().padding(pad).translationScroll().padding(40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(Icons.Rounded.VerifiedUser, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(56.dp))
                 Spacer(Modifier.height(12.dp))
-                Text("No wrong tries recorded.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr(R.string.lb_no_wrong_tries_recorded), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             else -> LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(list, key = { it.file.name }) { e ->
                     SectionCard {
                         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             val bmp = remember(e.file.name) { e.photo?.let { BitmapFactory.decodeByteArray(it, 0, it.size) } }
-                            if (bmp != null) Image(bmp.asImageBitmap(), "Photo taken", contentScale = ContentScale.Crop, modifier = Modifier.size(96.dp).clip(RoundedCornerShape(16.dp)))
+                            if (bmp != null) Image(bmp.asImageBitmap(), tr(R.string.lb_photo_taken), contentScale = ContentScale.Crop, modifier = Modifier.size(96.dp).clip(RoundedCornerShape(16.dp)))
                             else IconBubble(Icons.Rounded.PrivacyTip, Color(0xFFEF5350), 56)
                             Spacer(Modifier.width(14.dp))
                             Column {
                                 Text(fmtDate(e.time), fontWeight = FontWeight.SemiBold)
-                                Text("Wrong try on: ${e.source}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                if (e.photo == null) Text("No photo", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(tr(R.string.lb_wrong_try_on, attemptLabel(e.source)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (e.photo == null) Text(tr(R.string.lb_no_photo), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -436,7 +448,7 @@ fun IntrudersScreen() {
             }
         }
     }
-    if (confirm) ConfirmDialog("Clear the break-in log?", "All entries and photos are removed.", "Clear", onDismiss = { confirm = false }) {
+    if (confirm) ConfirmDialog(tr(R.string.lb_clear_the_break_in_log), tr(R.string.lb_all_entries_and_photos_are_removed), tr(R.string.lb_clear), onDismiss = { confirm = false }) {
         Vault.clearIntruders(); confirm = false; reload++
     }
 }
@@ -449,19 +461,19 @@ fun HealthScreen(activity: FragmentActivity, store: VaultStore) {
     var bad by remember { mutableStateOf<List<VItem>?>(null) }
     var checked by remember { mutableIntStateOf(0) }
     var orphans by remember { mutableIntStateOf(0) }
-    Page("Check all files") { pad ->
+    Page(tr(R.string.lb_check_all_files)) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             SectionCard {
                 Column(Modifier.padding(18.dp)) {
                     Text(
-                        "This opens every stored file from start to end and confirms it decrypts correctly and is the right size. Run it before you rely on a backup, or if the phone has had storage problems. Big vaults take a while.",
+                        tr(R.string.lb_this_opens_every_stored_file_from),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(14.dp))
                     if (running) {
                         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                         Spacer(Modifier.height(8.dp))
-                        Text("Checking…", style = MaterialTheme.typography.bodySmall)
+                        Text(tr(R.string.lb_checking), style = MaterialTheme.typography.bodySmall)
                     } else Button(onClick = {
                         running = true; bad = null; progress = 0f
                         LockManager.hold()
@@ -484,14 +496,14 @@ fun HealthScreen(activity: FragmentActivity, store: VaultStore) {
                             LockManager.release()
                             keepScreenOn(activity, false)
                         }
-                    }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Check now") }
+                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp, max = if (Language.translated) androidx.compose.ui.unit.Dp.Infinity else 52.dp)) { Text(tr(R.string.lb_check_now)) }
                 }
             }
             bad?.let { list ->
                 SectionCard {
-                    if (list.isEmpty()) SettingRow(Icons.Rounded.CheckCircle, "All $checked files are fine", if (orphans > 0) "$orphans leftover pieces from interrupted imports were cleared." else "Every file decrypted correctly.")
+                    if (list.isEmpty()) SettingRow(Icons.Rounded.CheckCircle, qty(R.plurals.lb_all_files_are_fine, checked, checked), if (orphans > 0) qty(R.plurals.lb_leftover_pieces_from_interrupted_imports_were, orphans, orphans) else tr(R.string.lb_every_file_decrypted_correctly))
                     else {
-                        SettingRow(Icons.Rounded.ReportProblem, "${list.size} of $checked files are damaged", "These could not be read back. If you have a backup from before, restore it.", danger = true)
+                        SettingRow(Icons.Rounded.ReportProblem, qty(R.plurals.lb_of_files_are_damaged, list.size, list.size, checked), tr(R.string.lb_these_could_not_be_read_back), danger = true)
                         list.take(50).forEach { SettingRow(null, it.name, humanSize(it.size)) }
                     }
                 }
@@ -504,7 +516,7 @@ fun HealthScreen(activity: FragmentActivity, store: VaultStore) {
 fun ChecksScreen() {
     val ctx = LocalContext.current
     val lines = remember { SecurityCheck.run(ctx) }
-    Page("Security check") { pad ->
+    Page(tr(R.string.lb_security_check)) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             SectionCard {
                 lines.forEach { l ->
@@ -518,16 +530,11 @@ fun ChecksScreen() {
                     }
                 }
             }
-            SectionTitle("How LockBox protects your files")
+            SectionTitle(tr(R.string.lb_how_lockbox_protects_your_files))
             SectionCard {
                 Column(Modifier.padding(18.dp)) {
                     Text(
-                        "• Every file, name, note and preview is encrypted with AES-256-GCM. Each file gets its own key.\n" +
-                            "• Your PIN or password is stretched with Argon2id, which makes guessing slow and costly.\n" +
-                            "• The main key is also locked to this phone's security hardware, so a copy of the storage is useless on another device.\n" +
-                            "• The key is wiped from memory when LockBox locks.\n" +
-                            "• Screenshots and the recent-apps preview are blocked.\n\n" +
-                            "What it cannot do: protect an unlocked vault from spy software on a rooted phone, from someone watching you type, or from a short, guessable PIN. No app can honestly claim to be unhackable.",
+                        tr(R.string.lb_every_file_name_note_and_preview),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -540,52 +547,54 @@ fun ChecksScreen() {
 fun AboutScreen(activity: FragmentActivity) {
     val ctx = LocalContext.current
     var info by remember { mutableStateOf<String?>(null) }
-    Page("Updates and about") { pad ->
+    Page(tr(R.string.lb_updates_and_about)) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             SectionCard {
                 Column(Modifier.padding(18.dp)) {
-                    Text("LockBox ${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                    Text(tr(R.string.lb_lockbox, BuildConfig.VERSION_NAME), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "LockBox has no internet access, so it cannot check for updates by itself. New versions are published on its TorusApps.com page:",
+                        tr(R.string.lb_lockbox_has_no_internet_access_so),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(10.dp))
                     Text(BuildConfig.UPDATE_URL, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    @Composable fun links() {
                         Button(onClick = {
                             val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
-                            cm?.setPrimaryClip(android.content.ClipData.newPlainText("LockBox updates", BuildConfig.UPDATE_URL))
-                            info = "Link copied."
-                        }) { Icon(Icons.Rounded.ContentCopy, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Copy link") }
+                            cm?.setPrimaryClip(android.content.ClipData.newPlainText(tr(R.string.lb_lockbox_updates), BuildConfig.UPDATE_URL))
+                            info = tr(R.string.lb_link_copied)
+                        }) { Icon(Icons.Rounded.ContentCopy, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr(R.string.lb_copy_link)) }
                         FilledTonalButton(onClick = {
                             try {
                                 LockManager.touch()
                                 activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.UPDATE_URL)))
                             } catch (e: Exception) {
-                                info = "No browser could be opened. Copy the link instead."
+                                info = tr(R.string.lb_no_browser_could_be_opened_copy)
                             }
-                        }) { Text("Open in browser") }
+                        }) { Text(tr(R.string.lb_open_in_browser)) }
                     }
+                    if (Language.translated) FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) { links() }
+                    else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { links() }
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "If the version there is newer than ${BuildConfig.VERSION_NAME}, download the APK and open it. It installs over this one and your vault stays as it is. Only install LockBox from that page.",
+                        tr(R.string.lb_if_the_version_there_is_newer, BuildConfig.VERSION_NAME),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
             SectionTitle("TorusApps.com")
             SectionCard {
-                SettingRow(Icons.Rounded.Language, "Website", uk.jj.lockbox.TorusLinks.PAGE.removePrefix("https://"), onClick = { openOutside(activity, uk.jj.lockbox.TorusLinks.PAGE) { info = it } })
-                SettingRow(Icons.Rounded.Apps, "More apps", "All Jonathan Jackson's apps on torusapps.com", onClick = { openOutside(activity, uk.jj.lockbox.TorusLinks.HOME) { info = it } })
-                SettingRow(Icons.Rounded.PrivacyTip, "Privacy policy", uk.jj.lockbox.TorusLinks.PRIVACY.removePrefix("https://"), onClick = { openOutside(activity, uk.jj.lockbox.TorusLinks.PRIVACY) { info = it } })
-                SettingRow(Icons.Rounded.Email, "Email", uk.jj.lockbox.TorusLinks.EMAIL, onClick = { openOutside(activity, "mailto:" + uk.jj.lockbox.TorusLinks.EMAIL) { info = it } })
-                SettingRow(Icons.Rounded.Code, "Open source (GPL-3.0)", "View source and licence", onClick = { openOutside(activity, uk.jj.lockbox.TorusLinks.SOURCE) { info = it } })
-                SettingRow(Icons.Rounded.Person, uk.jj.lockbox.TorusLinks.DEVELOPER, "LockBox ${BuildConfig.VERSION_NAME}")
+                SettingRow(Icons.Rounded.Language, tr(R.string.lb_website), uk.jj.lockbox.TorusLinks.PAGE.removePrefix("https://"), onClick = { openOutside(activity, uk.jj.lockbox.TorusLinks.PAGE) { info = it } })
+                SettingRow(Icons.Rounded.Apps, tr(R.string.lb_more_apps), tr(R.string.lb_all_jonathan_jackson_s_apps_on), onClick = { openOutside(activity, uk.jj.lockbox.TorusLinks.HOME) { info = it } })
+                SettingRow(Icons.Rounded.PrivacyTip, tr(R.string.lb_privacy_policy), uk.jj.lockbox.TorusLinks.PRIVACY.removePrefix("https://"), onClick = { openOutside(activity, uk.jj.lockbox.TorusLinks.PRIVACY) { info = it } })
+                SettingRow(Icons.Rounded.Email, tr(R.string.lb_email), uk.jj.lockbox.TorusLinks.EMAIL, onClick = { openOutside(activity, "mailto:" + uk.jj.lockbox.TorusLinks.EMAIL) { info = it } })
+                SettingRow(Icons.Rounded.Code, tr(R.string.lb_open_source_gpl_3_0), tr(R.string.lb_view_source_and_licence), onClick = { openOutside(activity, uk.jj.lockbox.TorusLinks.SOURCE) { info = it } })
+                SettingRow(Icons.Rounded.Person, uk.jj.lockbox.TorusLinks.DEVELOPER, tr(R.string.lb_lockbox, BuildConfig.VERSION_NAME))
                 SettingRow(null, uk.jj.lockbox.TorusLinks.CREDIT, null)
             }
-            SectionTitle("Built with")
+            SectionTitle(tr(R.string.lb_built_with))
             SectionCard {
                 SettingRow(null, "Tink (Google)", "Streaming AES-256-GCM encryption · Apache 2.0")
                 SettingRow(null, "Bouncy Castle", "Argon2id key stretching · MIT")
@@ -594,7 +603,7 @@ fun AboutScreen(activity: FragmentActivity) {
             }
         }
     }
-    info?.let { InfoDialog("LockBox", it) { info = null } }
+    info?.let { InfoDialog(tr(R.string.app_name), it) { info = null } }
 }
 
 /** Opens a TorusApps.com page (or the email app) outside LockBox, which itself never goes online. */
@@ -603,6 +612,14 @@ private fun openOutside(activity: FragmentActivity, url: String, onFail: (String
         LockManager.touch()
         activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     } catch (e: Exception) {
-        onFail(if (url.startsWith("mailto:")) "No email app could be opened." else "No browser could be opened.")
+        onFail(if (url.startsWith("mailto:")) tr(R.string.lb_no_email_app_could_be_opened) else tr(R.string.lb_no_browser_could_be_opened))
     }
 }
+
+private fun attemptLabel(code: String): String = when (code) {
+    "Calculator" -> tr(R.string.calc_a)
+    "Lock screen" -> tr(R.string.lb_lock_screen)
+    "Recovery code" -> tr(R.string.lb_recovery_code)
+    else -> code
+}
+
